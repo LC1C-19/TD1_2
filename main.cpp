@@ -65,6 +65,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	int currentSceen = TITLE;
 
+	bool wasTouchigBarrier = false;
+
 	// ウィンドウの×ボタンが押されるまでループ
 	while (Novice::ProcessMessage() == 0) {
 		// フレームの開始
@@ -150,6 +152,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					kBossMapHeight * kTileSize - 100.0f
 					});
 				pink = Pink{};
+				wasTouchigBarrier = false;
 				currentSceen = PINK;
 				break;
 
@@ -322,11 +325,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				);
 			}
 
-			if (pink.IsBarrierHit(player.GetPosition(), { 24.0f,24.0f })) {
-				Novice::ScreenPrintf(
-					500, 100, "Barrier Hit"
-				);
+			const bool isTouchingBarrier =
+				pink.IsBarrierHit(player.GetPosition(), { 24.0f,24.0f });
+
+			if (isTouchingBarrier && !wasTouchigBarrier) {
+				Novice::ScreenPrintf(500, 100, "Barrier Hit");
+				pink.DamageBarrier(1);
 			}
+
+			wasTouchigBarrier = isTouchingBarrier;
 
 			Vector2 PlayerPosition = player.GetPosition();
 			int playerTileX = static_cast<int>(PlayerPosition.x) / kTileSize;

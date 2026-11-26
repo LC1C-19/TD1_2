@@ -48,78 +48,33 @@ void Pink::Draw(const Camera& camera) {
 	DrawMagma(camera);
 }
 
-void Pink::SpawnMagma(Vector2 playerPosition) {
-	const int kShotCount = 5;
+void Pink::SpawnMagma() {
+	const int kShotCount = 15;
+	const int kMargin = 32;
+	const int kMapWidthPx = kBossMapWidth * kTileSize;
+	const int kMapHeightPx = kBossMapHeight * kTileSize;
 
-	//左から右へ広がる横速度
-	const float velocityX[kShotCount] = {
-		-6.0f,
-		-3.0f,
-		0.0f,
-		3.0f,
-		6.0f
-	};
-	//中央ほど高く飛ぶ
-	const float velocityY[kShotCount] = {
-		-9.0f,
-		-12.0f,
-		-14.0f,
-		-12.0f,
-		-9.0f
-	};
-	Vector2 bossPosition = GetPosition();
+	const Vector2 origin = GetPosition();
+	int spawned = 0;
 
-	const float minLandingY =
-		bossPosition.y + 200.0f;
-
-	const float maxLandingY =
-		static_cast<float>(
-			kBossMapHeight * kTileSize
-			) - 48.0f;
-
-	for (int shot = 0; shot < kShotCount; shot++) {
-		// マグマごとに違う着弾Y座標
-		float landingY =
-			playerPosition.y +
-			static_cast<float>(
-				rand() % 321 - 160
-				);
-
-		if (landingY < minLandingY) {
-			landingY = minLandingY;
-		} else if (landingY > maxLandingY) {
-			landingY = maxLandingY;
+	for (auto& magma : magma_) {
+		if (magma.IsActive) {
+			continue;
 		}
 
-		//初速を少しランダムにする
-		float randomVelocityX =
-			static_cast<float>(
-				rand() % 101 - 50
-				) / 100.0f;
-		float randomVelocityY =
-			static_cast<float>(
-				rand() % 101 - 50
-				) / 100.0f;
-		for (int i = 0; i < kMaxMagma; i++) {
-			if (magma_[i].isActive) {
-				continue;
-			}
+		magma.launchPosition = origin;
+		magma.position = origin;
+		magma.landingPosition = {
+			static_cast<float>(kMargin + rand() % (kMapWidthPx - 2 * kMargin + 1)),
+			static_cast<float>(kMargin + rand() % (kMapHeightPx - 2 * kMargin + 1))
+		};
 
-			magma_[i].position = bossPosition;
+		magma.flightFrame = 0;
+		magma.remainTimer.Start(360);
+		magma.IsActive = true;
+		magma.Islanded = false;
 
-			magma_[i].velocity = {
-				velocityX[shot] + randomVelocityX,
-				velocityY[shot] + randomVelocityY
-			};
-
-			magma_[i].landingY = landingY;
-
-			magma_[i].radius = 24.0f;
-			magma_[i].gravity = 0.35f;
-			magma_[i].remainTimer.Start(360);
-			magma_[i].isActive = true;
-			magma_[i].isLanded = false;
-
+		if (++spawned == kShotCount) {
 			break;
 		}
 	}
@@ -271,7 +226,7 @@ void Pink::UpdateState(Vector2 playerPosition) {
 		if (state_.timer == 1)
 		{
 			// 5発を同時発射
-			SpawnMagma(playerPosition);
+			SpawnMagma();
 		}
 
 		if (state_.timer >= 100)
@@ -607,7 +562,7 @@ bool Pink::IsMagmaHit(
 	Vector2 playerHalfSize
 ) const {
 	for (const auto& magma : magma_) {
-		if (!magma.isActive || !magma.isLanded) {
+		if (!magma.IsActive || !magma.Islanded) {
 			continue;
 		}
 
@@ -651,47 +606,36 @@ void Pink::SelectMoveTarget() {
 
 void Pink::UpdateMagma() {
 	for (int i = 0;i < kMaxMagma;i++) {
-		if (!magma_[i].isActive) {
+		if (!magma_[i].IsActive) {
 			continue;
 		}
-		if (!magma_[i].isLanded) {
-			magma_[i].position.x +=
-				magma_[i].velocity.x;
-			magma_[i].position.y +=
-				magma_[i].velocity.y;
+		if (!magma_[i].Islanded) {
+			auto& magma = magma_[i];
+			const int kFilghtFrames = 60;
 
-			//重力を加える
-			magma_[i].velocity.y +=
-				magma_[i].gravity;
+			++magma.flightFrame;
+			const float t = static_cast<float>(magma.flightFrame) / kFilghtFrames;
 
-			//下向きに落下中かつ、着弾Y座標へ到達
-			if (magma_[i].velocity.y > 0.0f &&
-				magma_[i].position.y >=
-				magma_[i].landingY) {
-				magma_[i].position.y =
-					magma_[i].landingY;
+			const float dx = magma.landingPosition.x - magma.launchPosition.x;
+			const float dy = magma.landingPosition.y - magma.launchPosition.y;
 
-				//X座標をボスマップ内へ制限
-				const float margin =
-					magma_[i].radius;
+			//遠く下へ飛ぶ弾も、最初はいったん上に上がる
+			const float arcHeight = 100.0f + (dy > 0.0f ? dy / 4.0f : 0.0f);
 
-				const float maxX =
-					static_cast<float>(
-						kBossMapWidth * kTileSize
-						) - margin;
-				if (magma_[i].position.x < margin) {
-					magma_[i].position.x = margin;
-				} else if (magma_[i].position.x > maxX) {
-					magma_[i].position.x = maxX;
-				}
+			magma.position.x = magma.launchPosition.x + dx * t;
+			magma.position.y = magma.launchPosition.y + dy * t
+				- 4.0f * arcHeight * t * (1.0f - t);
 
-				magma_[i].isLanded = true;
+			if (magma.flightFrame >= kFilghtFrames) {
+				magma.position = magma.landingPosition;
+				magma.Islanded = true;
 			}
+			
 		} else {
 			magma_[i].remainTimer.Update();
 			if (magma_[i].remainTimer.IsFinished()) {
-				magma_[i].isActive = false;
-				magma_[i].isLanded = false;
+				magma_[i].IsActive = false;
+				magma_[i].Islanded = false;
 			}
 		}
 	}
@@ -699,7 +643,7 @@ void Pink::UpdateMagma() {
 
 void Pink::DrawMagma(const Camera& camera) {
 	for (int i = 0;i < kMaxMagma;i++) {
-		if (!magma_[i].isActive) {
+		if (!magma_[i].IsActive) {
 			continue;
 		}
 
@@ -708,7 +652,7 @@ void Pink::DrawMagma(const Camera& camera) {
 				magma_[i].position
 			);
 
-		if (!magma_[i].isLanded) {
+		if (!magma_[i].Islanded) {
 			// 飛行中のマグマ
 			Novice::DrawEllipse(
 				static_cast<int>(screenPosition.x),
