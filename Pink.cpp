@@ -18,7 +18,7 @@ Pink::Pink() {
 	barrier_.animationTimer = 0;
 
 	moveTarget_ = GetPosition();
-	moveSpeed_ = 2.0f;
+	moveSpeed_ = 3.0f;
 	moveTimer_ = 0;
 }
 
