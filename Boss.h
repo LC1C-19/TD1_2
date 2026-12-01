@@ -1,6 +1,9 @@
 #pragma once
 #include "Vector2.h"
-#include "Camera.h"
+#include "GameConfig.h"
+#include "GameTimer.h"
+
+class Camera;
 
 class Boss
 {
@@ -15,18 +18,26 @@ public:
 	};
 
 	Boss();
-	void Update();
-	void Draw();
+	void Update(bool canUseCommonAttack=true);
+	void Draw(const Camera& camera);
+
+protected:
+	void ClearBullets();
+	Vector2 GetPosition() const;
+	void SetPosition(Vector2 positoin);
 
 private:
 	void Warp();
 	void FireRadialBullets();
 
-	Vector2 position_;
+	Vector2 position_ = {
+		25.0f*kTileSize,
+		5.0f * kTileSize
+	};
 	float radius_;
 
-	int warpTimer_;
-	int attackTimer_;
+	GameTimer warpTimer_;
+	GameTimer attackTimer_;
 
 	Bullet bullets_[kMaxBullets];
 };
