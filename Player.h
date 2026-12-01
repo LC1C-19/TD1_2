@@ -5,6 +5,18 @@
 #include "Map.h"
 #include "GameTimer.h"
 
+struct Bullet
+{
+	Vector2 position;
+	Vector2 velocity;
+
+	float radius;
+	int damage;
+	int lifeTime;
+
+	bool isActive;
+};
+
 class Player
 {
 public:
@@ -19,6 +31,9 @@ public:
 	void UpdateAttackA();
 	void UpdateAttackB();
 	void UpdateAttackPosition();
+	void SpawnBullet();
+	void UpdateBullets();
+	void DrawBullets(const Camera& camera)const;
 
 private:
 
@@ -46,5 +61,13 @@ private:
 	int hp_ = 5;
 
 	float speed_ = 5.0f;
+
+	//弾
+	static const int kMaxBullets = 10;
+
+	Bullet bullets_[kMaxBullets];
+
+	float bulletSpeed_;
+
 
 };
