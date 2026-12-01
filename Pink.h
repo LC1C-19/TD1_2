@@ -62,17 +62,15 @@ private:
 
 	struct MagmaData {
 		Vector2 position = {};
-		Vector2 velocity = {};
+		Vector2 launchPosition = {};
+		Vector2 landingPosition = {};
 
-		float landingY = 0.0f;
 		float radius = 24.0f;
-		float gravity = 0.35f;
-
+		int flightFrame = 0;
 		GameTimer remainTimer;
 
-		bool isActive = false;
-		bool isLanded = false;
-
+		bool IsActive = false;
+		bool Islanded = false;
 	};
 
 	struct FlameCircle {
@@ -88,7 +86,7 @@ private:
 	void UpdateState(Vector2 playerPosition);
 	void UpdateMovement();
 	void SelectMoveTarget();
-	void SpawnMagma(Vector2 playerPosition);
+	void SpawnMagma();
 	void UpdateMagma();
 	void DrawMagma(const Camera& camera);
 	void DrawFlame(const Camera& camera, bool isWarning) const;
@@ -98,7 +96,7 @@ private:
 	static constexpr float kFlameHalfAngle = 0.4f;
 
 	Vector2 moveTarget_ = {};
-	float moveSpeed_ = 2.0f;
+	float moveSpeed_ = 3.0f;
 	float flameAngle_ = 0.0f;
 	int moveTimer_ = 0;
 	int GetBarrierBaseRadius() const;
