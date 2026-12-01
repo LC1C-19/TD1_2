@@ -1,5 +1,8 @@
 #include "BLUE_BOSS.h"
 #include "Boss.h"
+#include "Player.h"
+#include "Camera.h"
+#include "Map.h"
 #include <Novice.h>
 #include <cmath>
 #include <cstdlib>
@@ -16,8 +19,8 @@ Blue_Boss::Blue_Boss() {
 	position_ = { 640.0f,150.0f };
 	radius_ = 30.0f;
 
-	warpTimer_ = 180;	// ワープタイマー
-	attackTimer_ = 120;	// 攻撃タイマー
+	//warpTimer_ = 180;	// ワープタイマー
+	//attackTimer_ = 120;	// 攻撃タイマー
 
 	for (int i = 0;i < kMaxBullets;i++) {
 		bullets_[i].position = {};
@@ -26,77 +29,60 @@ Blue_Boss::Blue_Boss() {
 		bullets_[i].isActive = false;
 	}
 }
-void Blue_Boss::Update() {
+//void Blue_Boss::Update() {
+//
+//	//ワープまでの時間を減らす
+//	warpTimer_--;
+//	if (warpTimer_ <= 0) {
+//		Warp();
+//		warpTimer_ = 180;
+//	}
+//
+//	//全方位弾発射の時間を減らす
+//	attackTimer_--;
+//	if (attackTimer_ <= 0) {
+//		FireRadialBullets();
+//		attackTimer_ = 120;
+//	}
+//
+//	//弾の移動
+//	for (int i = 0;i < kMaxBullets;i++) {
+//		if (!bullets_[i].isActive) {
+//			continue;
+//		}
+//		bullets_[i].position.x += bullets_[i].velocity.x;
+//		bullets_[i].position.y += bullets_[i].velocity.y;
+//
+//		//画面外に出たら弾を消す
+//		if (bullets_[i].position.x<-bullets_[i].radius ||
+//			bullets_[i].position.x>kScreenWidth + bullets_[i].radius ||
+//			bullets_[i].position.y<-bullets_[i].radius ||
+//			bullets_[i].position.y>kScreenHeight + bullets_[i].radius) {
+//			bullets_[i].isActive = false;
+//		}
+//	}
+//}
+//
+//void Blue_Boss::Warp() {
+//	//画面端に寄りすぎない範囲へランダムワープ
+//	position_.x = static_cast<float>(100 + rand() % 1080);
+//	position_.y = static_cast<float>(80 + rand() % 300);
+//}
 
-	//ワープまでの時間を減らす
-	warpTimer_--;
-	if (warpTimer_ <= 0) {
-		Warp();
-		warpTimer_ = 180;
-	}
+	
 
-	//全方位弾発射の時間を減らす
-	attackTimer_--;
-	if (attackTimer_ <= 0) {
-		FireRadialBullets();
-		attackTimer_ = 120;
-	}
+void Blue_Boss::Draw(const Camera& camera) const{
 
-	//弾の移動
-	for (int i = 0;i < kMaxBullets;i++) {
-		if (!bullets_[i].isActive) {
-			continue;
-		}
-		bullets_[i].position.x += bullets_[i].velocity.x;
-		bullets_[i].position.y += bullets_[i].velocity.y;
+	// ワールド座標からスクリーン座標へ
+	Vector2 screenPosition = camera.WorldToScreen(position_);
 
-		//画面外に出たら弾を消す
-		if (bullets_[i].position.x<-bullets_[i].radius ||
-			bullets_[i].position.x>kScreenWidth + bullets_[i].radius ||
-			bullets_[i].position.y<-bullets_[i].radius ||
-			bullets_[i].position.y>kScreenHeight + bullets_[i].radius) {
-			bullets_[i].isActive = false;
-		}
-	}
-}
+	float drawX = screenPosition.x /*- size_.x / 2.0f*/;
+	float drawY = screenPosition.y /*- size_.y / 2.0f*/;
 
-void Blue_Boss::Warp() {
-	//画面端に寄りすぎない範囲へランダムワープ
-	position_.x = static_cast<float>(100 + rand() % 1080);
-	position_.y = static_cast<float>(80 + rand() % 300);
-}
-
-void Blue_Boss::FireRadialBullets() {
-	const int kBulletCount = 16;
-	const float kBulletSpeed = 4.0f;
-
-	for (int bulletNumber = 0;bulletNumber < kBulletCount;bulletNumber++) {
-		//0~360度を等間隔に分割
-		float angle =
-			2.0f * kPi * static_cast<float>(bulletNumber) /
-			static_cast<float>(kBulletCount);
-
-		//未使用の弾を探す
-		for (int i = 0;i < kMaxBullets;i++) {
-			if (!bullets_[i].isActive) {
-				bullets_[i].position = position_;
-				bullets_[i].velocity = {
-					std::cos(angle) * kBulletSpeed,
-					std::sin(angle) * kBulletSpeed
-				};
-				bullets_[i].radius = 6.0f;
-				bullets_[i].isActive = true;
-				break;
-			}
-		}
-	}
-}
-
-void Blue_Boss::Draw() {
 	//ボス
 	Novice::DrawEllipse(
-		static_cast<int>(position_.x),
-		static_cast<int>(position_.y),
+		static_cast<int>(drawX),
+		static_cast<int>(drawY),
 		static_cast<int>(radius_),
 		static_cast<int>(radius_),
 		0.0f,

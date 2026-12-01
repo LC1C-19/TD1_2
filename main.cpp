@@ -167,7 +167,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			player.Update(input, map);
 			camera.Update(player.GetPosition());
-			blue_boss.Update();
+			/*blue_boss.Update();*/
 
 			Vector2 PlayerPosition = player.GetPosition();
 			int playerTileX = static_cast<int>(PlayerPosition.x) / kTileSize;
@@ -182,7 +182,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 
 			map.Debug(camera);
-			blue_boss.Draw();
+			blue_boss.Draw(camera);
 			player.Draw(camera);
 
 			break;

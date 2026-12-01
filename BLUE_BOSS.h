@@ -1,6 +1,6 @@
 #pragma once
 #include "Vector2.h"
-
+#include "Camera.h"
 
 class Blue_Boss
 {
@@ -15,8 +15,8 @@ class Blue_Boss
 		};
 		
 		Blue_Boss();
-		void Update();
-		void Draw();
+		/*void Update();*/
+		void Draw(const Camera& camera) const;
 
 	private:
 		void Warp();
