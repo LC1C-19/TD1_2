@@ -179,25 +179,25 @@ void QTESystem::SetupCommands()
 		const InputManager& input) const
 	{
 		if (input.IsButtonTrigger(XINPUT_GAMEPAD_A) ||
-			input.IsKeyTrigger(DIK_DOWN))
+			input.IsKeyTrigger(DIK_K))
 		{
 			return CMD_A;
 		}
 
 	if (input.IsButtonTrigger(XINPUT_GAMEPAD_B) ||
-		input.IsKeyTrigger(DIK_RIGHT))
+		input.IsKeyTrigger(DIK_L))
 	{
 		return CMD_B;
 	}
 
 	if (input.IsButtonTrigger(XINPUT_GAMEPAD_X) ||
-		input.IsKeyTrigger(DIK_LEFT))
+		input.IsKeyTrigger(DIK_J))
 	{
 		return CMD_X;
 	}
 
 	if (input.IsButtonTrigger(XINPUT_GAMEPAD_Y) ||
-		input.IsKeyTrigger(DIK_UP))
+		input.IsKeyTrigger(DIK_I))
 	{
 		return CMD_Y;
 	}
