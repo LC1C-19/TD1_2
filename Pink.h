@@ -96,7 +96,7 @@ private:
 	static constexpr float kFlameHalfAngle = 0.4f;
 
 	Vector2 moveTarget_ = {};
-	float moveSpeed_ = 3,0f;
+	float moveSpeed_ = 3.0f;
 	float flameAngle_ = 0.0f;
 	int moveTimer_ = 0;
 	int GetBarrierBaseRadius() const;
