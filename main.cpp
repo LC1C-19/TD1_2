@@ -11,6 +11,7 @@
 #include "Camera.h"
 #include "Pink.h"
 #include "BLUE_BOSS.h"
+#include "Green_BOSS.h"
 #include "QTESystem.h"
 #include "Title.h"
 
@@ -23,6 +24,7 @@ enum Scene
 	BOSS,
 	PINK,
 	BLUE_BOSS,
+	GREEN_BOSS,
 	MENU
 };
 
@@ -49,6 +51,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	Boss boss;
 	Pink pink;
 	Blue_Boss blue_boss;
+	Green green;
 
 	// マップ
 	static Map map;
@@ -100,8 +103,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		}
 
 		if ((input.IsKeyTrigger(DIK_ESCAPE) || input.IsButtonTrigger(XINPUT_GAMEPAD_BACK)) &&
-			(currentSceen == PLAY || currentSceen == BOSS || currentSceen == PINK))
-		{
+			(currentSceen == PLAY || currentSceen == BOSS || currentSceen == PINK || currentSceen == GREEN_BOSS)) {
 			currentSceen = MENU;
 		}
 
@@ -159,7 +161,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 			if (playerTileX >= kMapWidth - 4 &&
-				playerTileY <= 3) {
+				playerTileY <= 4) {
 				camera.Initialize(
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
@@ -176,7 +178,46 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				break;
 
 			}
+			if (playerTileX >= kMapWidth - 4 &&
+				playerTileY <= kMapHeight-4) {
+				camera.Initialize(
+					static_cast<float>(kBossMapWidth * kTileSize),
+					static_cast<float>(kBossMapHeight * kTileSize)
+				);
+
+				// ボスマップの中央下へ配置
+				player.SetPosition({
+					kBossMapWidth * kTileSize / 2.0f,
+					kBossMapHeight * kTileSize - 100.0f
+					});
+				blue_boss = Blue_Boss{};
+				wasTouchigBarrier = false;
+				currentSceen = BLUE_BOSS;
+				break;
+
+			}
+
+			if (playerTileX <=  4 &&
+				playerTileY >= kMapHeight-4) {
+				camera.Initialize(
+					static_cast<float>(kBossMapWidth * kTileSize),
+					static_cast<float>(kBossMapHeight * kTileSize)
+				);
+
+				// ボスマップの中央下へ配置
+				player.SetPosition({
+					kBossMapWidth * kTileSize / 2.0f,
+					kBossMapHeight * kTileSize - 100.0f
+					});
+				green = Green{};
+				wasTouchigBarrier = false;
+				currentSceen = GREEN_BOSS;
+				break;
+
+			}
+
 			camera.Update(player.GetPosition());
+
 
 			player.Debug();
 			map.Debug(camera);
@@ -409,7 +450,36 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			break;
 		}
+		case GREEN_BOSS:
+		{
+			Novice::ScreenPrintf(10, 10, "Green_Boss");
+			player.Update(input, map);
+			player.ClampToArea(
 
+				static_cast<float>(kBossMapWidth* kTileSize),
+				static_cast<float>(kBossMapHeight* kTileSize)
+			);
+			camera.Update(player.GetPosition());
+			green.Update(player.GetPosition());
+
+			Vector2 PlayerPosition = player.GetPosition();
+			int playerTileX = static_cast<int>(PlayerPosition.x) / kTileSize;
+			int playerTileY = static_cast<int>(PlayerPosition.y) / kTileSize;
+
+			if (playerTileX >= kMapWidth - 4 &&
+				playerTileY <= 3) {
+				player.SetPosition({ 640.0f,620.0f });
+				currentSceen = GREEN_BOSS;
+				break;
+
+			}
+
+			map.DebugBoss(camera);
+			green.Draw(camera);
+			player.Draw(camera);
+
+			break;
+		}
 		case MENU:
 		{
 			Novice::ScreenPrintf(540, 300, "MENU");
