@@ -1,5 +1,6 @@
 #include "Green_Boss.h"
 #include "Camera.h"
+#include "Collision.h"
 
 #include <Novice.h>
 #include <cmath>
@@ -95,16 +96,11 @@ void Green::Draw(const Camera& camera) {
 		return;
 	}
 
-	const Vector2 origin = GetPosition();
-	const Vector2 screenOrigi = camera.WorldToScreen(origin);
-	const float distance = kWindSpeed * static_cast<float>(timer_.GetElapsed());
-
 	for (int lane = -1;lane <= 1;++lane) {
 		const float angle = windAngle_ + kWindSpread * static_cast<float>(lane);
-		const Vector2 screen = camera.WorldToScreen({
-			origin.x + std::cos(angle) * distance,
-			origin.y + std::sin(angle) * distance
-			});
+		const Vector2 screen = camera.WorldToScreen(
+			GetWindPosition(kWindSpeed, angle)
+		);
 
 		Novice::DrawEllipse(
 			static_cast<int>(screen.x), static_cast<int>(screen.y),
@@ -159,6 +155,50 @@ void Green::MoveDash() {
 	SetPosition(position);
 }
 
+Vector2 Green::GetWindPosition(float speed, float angle) const {
+	const Vector2 origin = GetPosition();
+	const float distance = speed * static_cast<float>(timer_.GetElapsed());
+
+	return {
+		origin.x + std::cos(angle) * distance,
+		origin.y + std::sin(angle) * distance
+	};
+}
+bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
+	switch (state_) {
+	case State::WindShot:
+		for (int lane = -1;lane <= 1;++lane) {
+			const float angle = windAngle_
+				+ kWindSpeed * static_cast<float>(lane);
+
+			if (collision::IntersectsBoxEllipse(
+				playerPosition, playerHalfSize,
+				GetWindPosition(kWindSpeed, angle), { 18.0f,18.0f })) {
+				return true;
+			}
+		}
+		return false;
+	case State::Tornado:
+		return collision::IntersectsBoxEllipse(
+			playerPosition, playerHalfSize,
+			GetWindPosition(kTornadoSpeed, windAngle_), { 32.0f,18.0f }
+		);
+
+	case State::Dash:
+		return collision::IntersectsBoxEllipse(
+			playerPosition, playerHalfSize, GetPosition(), { 30.0f,30.0f }
+		);
+	case State::RootSpike:
+		return collision::IntersectsBoxEllipse(
+			playerPosition, playerHalfSize, rootPosition_, { 42.0f,26.0f }
+		);
+	case State::Hover:
+	case State::RootWarning:
+		return false;
+	}
+	return false;
+}
+
 void Green::DrawPlants(const Camera& camera) const {
 	if (!hasSummonedPlant_) {
 		return;
@@ -174,13 +214,10 @@ void Green::DrawPlants(const Camera& camera) const {
 }
 void Green::DrawTornado(const Camera& camera)const {
 	const int elapsed = timer_.GetElapsed();
-	const float distance = kTornadoSpeed * static_cast<float>(elapsed);
-	const Vector2 origin = GetPosition();
 
-	const Vector2 screen = camera.WorldToScreen({
-		origin.x + std::cos(windAngle_) * distance,
-		origin.y + std::sin(windAngle_) * distance
-		});
+	const Vector2 screen = camera.WorldToScreen(
+		GetWindPosition(kTornadoSpeed, windAngle_)
+	);
 
 	const int x = static_cast<int>(screen.x);
 	const int y = static_cast<int>(screen.y);
