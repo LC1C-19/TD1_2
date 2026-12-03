@@ -13,6 +13,7 @@
 #include "BLUE_BOSS.h"
 #include "Green_BOSS.h"
 #include "QTESystem.h"
+#include "Title.h"
 
 #pragma comment(lib, "Xinput.lib")
 
@@ -66,12 +67,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	QTESystem qte;
 	qte.Initialize();
 
+	Title title;
+	title.Initialize();
+
 	int currentSceen = TITLE;
 
 	bool wasTouchigBarrier = false;
 
+	//ゲームループ中かどうかのフラグ
+	bool isRunning = true;
+
 	// ウィンドウの×ボタンが押されるまでループ
-	while (Novice::ProcessMessage() == 0) {
+	while (Novice::ProcessMessage() == 0 && isRunning) {
 		// フレームの開始
 		Novice::BeginFrame();
 
@@ -95,30 +102,38 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 		}
 
-
-
 		if ((input.IsKeyTrigger(DIK_ESCAPE) || input.IsButtonTrigger(XINPUT_GAMEPAD_BACK)) &&
 			(currentSceen == PLAY || currentSceen == BOSS || currentSceen == PINK || currentSceen == GREEN_BOSS)) {
 			currentSceen = MENU;
 		}
+
+
 		switch (currentSceen)
 		{
 		case TITLE:
 		{
-			Novice::ScreenPrintf(10, 10, "title");
-			Novice::ScreenPrintf(10, 25, "space or A");
-
 			//SPACEかAボタンを押したら
-			if (input.IsKeyTrigger(DIK_SPACE) ||
-				input.IsButtonTrigger(XINPUT_GAMEPAD_A))
+			title.Update(input);
+		/*	if (title.isTutorial())
+			{
+				
+			}
+			else*/ if (title.isStart())
 			{
 				player.Initialize();
 				camera.Initialize(
 					static_cast<float>(map.GetWidth()),
 					static_cast<float>(map.GetHeight())
 				);
+
 				currentSceen = PLAY;
 			}
+			else if (title.isExit())
+			{
+				isRunning = false;
+			}
+
+			title.Draw();
 			break;
 
 		}
@@ -473,6 +488,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			if (input.IsKeyTrigger(DIK_SPACE) ||
 				input.IsButtonTrigger(XINPUT_GAMEPAD_A)) {
+				title.Initialize();
 				currentSceen = TITLE;
 			}
 			break;
