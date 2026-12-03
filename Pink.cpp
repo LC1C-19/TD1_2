@@ -196,22 +196,35 @@ void Pink::UpdateState(Vector2 playerPosition) {
 		}
 		break;
 	case State::Beam:
+	{
+		const float angle = TurnToward(
+			std::atan2(beam_.direction.y, beam_.direction.x),
+			GetPosition(), playerPosition, 0.008f
+		);
+
+		beam_.direction = { std::cos(angle),std::sin(angle) };
 		//1.5秒間ビーム発射
 		if (state_.timer >= 90) {
 			ChangeState(State::Hover);
 		}
 		break;
+	}
 	case State::FlameWarning:
 		if (state_.timer >= 30) {
 			ChangeState(State::FlameThrower);
 		}
 		break;
 	case State::FlameThrower:
+	{
+		flameAngle_ = TurnToward(
+			flameAngle_, GetPosition(), playerPosition, 0.010f
+		);
 		//2秒間火炎放射
 		if (state_.timer >= 120) {
 			ChangeState(State::Hover);
 		}
 		break;
+	}
 	case State::Strike:
 		//打撃は短め
 		if (state_.timer >= 45) {
@@ -563,7 +576,7 @@ void Pink::UpdateMagma() {
 				magma.position = magma.landingPosition;
 				magma.Islanded = true;
 			}
-			
+
 		} else {
 			magma_[i].remainTimer.Update();
 			if (magma_[i].remainTimer.IsFinished()) {

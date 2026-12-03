@@ -25,6 +25,9 @@ public:
 protected:
 	void ClearBullets();
 	Vector2 GetPosition() const;
+	static float TurnToward(
+		float currentAngle, Vector2 origin, Vector2 target, float maxTurn
+	);
 	void SetPosition(Vector2 positoin);
 
 private:

@@ -3,8 +3,10 @@
 #include "PINK.h"
 #include "Green_Boss.h"
 #include "Collision.h"
+
 #include <Novice.h>
 #include <cmath>
+#include <algorithm>
 #include <cstdlib>
 
 namespace {
@@ -30,7 +32,7 @@ Boss::Boss() {
 	radius_ = 30.0f;
 
 	moveTarget_ = GetPosition();
-	moveSpeed_ = 3.0f;
+	moveSpeed_ = 1.5f;
 	moveTimer_ = 0;
 
 	warpTimer_.Start(randomFrame(5, 9));
@@ -240,4 +242,25 @@ void Boss::SelectMoveTarget() {
 	//次の目的地を選びなおすまで2~4秒
 	moveTimer_ =
 		120 + rand() % 121;
+}
+
+float Boss::TurnToward(
+	float currentAngle, Vector2 origin, Vector2 target, float maxTurn
+) {
+	const float kFullTurn = 6.3f;
+	const float dx = target.x - origin.x;
+	const float dy = target.y - origin.y;
+
+	if (dx * dx + dy * dy < 0.001f) {
+		return currentAngle;
+	}
+
+	const float targetAngle = std::atan2(dy, dx);
+
+	//角度の境目をまたいでも、近いほうへ回る
+	const float difference = std::remainder(
+		targetAngle - currentAngle, kFullTurn
+	);
+
+	return currentAngle + std::clamp(difference, -maxTurn, maxTurn);
 }
