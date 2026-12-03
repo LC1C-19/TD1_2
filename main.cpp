@@ -361,9 +361,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				static_cast<float>(kBossMapHeight * kTileSize)
 			);
 
-
-
-
 			camera.Update(player.GetPosition());
 
 			//描画処理
@@ -371,11 +368,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			pink.Draw(camera);
 			player.Draw(camera);
 			qte.Draw();
-
-
-
-
-
 
 			Novice::ScreenPrintf(10, 10, "PINK");
 
