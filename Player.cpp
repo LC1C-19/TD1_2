@@ -11,7 +11,6 @@
 void Player::Initialize()
 {
 	position_ = { 640.0f, 360.0f };
-	size_ = { 48.0f, 48.0f };
 	direction_ = { 0.0f, 1.0f };
 	hp_ = 5;
 	state_ = NORMAL;
@@ -21,9 +20,6 @@ void Player::Initialize()
 	hasAttackHit_ = false;
 	attackSize = { 0.0f,0.0f };
 	attackPosition = { 0.0f,0.0f };
-	speed_ = 5.0f;
-
-	bulletSpeed_ = 12.0f;
 
 	for (int i = 0; i < kMaxBullets; i++)
 	{
@@ -45,8 +41,8 @@ void Player::Update(const InputManager& input, const Map& map)
 			state_ = ATTACK_A;
 			attackTimer_.Start(15);
 
-			attackDamage_ = 10;
-			attackSize = { 48.0f,48.0f };
+			attackDamage_ = 20;
+			attackSize = { 60.0f,60.0f };
 			isAttackActive = false;
 			hasAttackHit_ = false;
 		}
@@ -56,8 +52,8 @@ void Player::Update(const InputManager& input, const Map& map)
 			state_ = ATTACK_B;
 			attackTimer_.Start(35);
 
-			attackDamage_ = 20;
-			attackSize = { 60.0f,60.0f };
+			attackDamage_ = 10;
+
 			isAttackActive = false;
 			hasAttackHit_ = false;
 		}
@@ -295,7 +291,7 @@ void Player::SpawnBullet()
 
 			bullets_[i].lifeTime = 60;
 			bullets_[i].isActive = true;
-			bullets_[i].damage = 10;
+			bullets_[i].damage = attackDamage_;
 
 			break;
 		}
@@ -352,4 +348,34 @@ void Player::Debug()
 	Novice::ScreenPrintf(10, 30, "position {%.2f : %.2f}", position_.x, position_.y);
 	Novice::ScreenPrintf(10, 70, "State : %d", static_cast<int>(state_));
 	Novice::ScreenPrintf(10, 90, "AttackTimer : %d", attackTimer_.GetElapsed());
+}
+
+bool Player::IsAttackActive()const
+{
+	return isAttackActive;
+}
+
+bool Player::HasAttackHit()const
+{
+	return hasAttackHit_;
+}
+
+Vector2 Player::GetAttackPosition()const
+{
+	return attackPosition;
+}
+
+Vector2 Player::GetAttackSize()const
+{
+	return attackSize;
+}
+
+int Player::GetAttackDamage()const
+{
+	return attackDamage_;
+}
+
+void Player::SetAttackHit()
+{
+	hasAttackHit_ = true;
 }

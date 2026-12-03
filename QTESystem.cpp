@@ -106,16 +106,17 @@ void QTESystem::SetupCommands()
 			// advancedSet1からcommands_にコピーする
 			commands_[2][i] = beginnerSet3[pattern][i];
 		}
-	} else
+	}
+	else
 	{
 		// 1セット目
 		const QTECommand advancedSet1[5][3] =
 		{
 			{ CMD_DOWN, CMD_DOWN_RIGHT, CMD_RIGHT },
 			{ CMD_DOWN, CMD_DOWN_LEFT, CMD_LEFT },
-			{ CMD_DOWN_RIGHT, CMD_DOWN, CMD_DOWN_RIGHT },
-			{ CMD_DOWN_LEFT, CMD_DOWN, CMD_DOWN_RIGHT },
-			{ CMD_UP_RIGHT, CMD_UP, CMD_UP_LEFT }
+			{ CMD_RIGHT, CMD_DOWN, CMD_DOWN_RIGHT },
+			{ CMD_LEFT, CMD_DOWN, CMD_DOWN_LEFT },
+			{ CMD_DOWN_LEFT, CMD_DOWN, CMD_DOWN_RIGHT }
 		};
 
 		int pattern = rand() % 5;
@@ -129,17 +130,17 @@ void QTESystem::SetupCommands()
 		// 1セット目終了
 
 		// 2セット目
-		const QTECommand advancedSet2[5][3] =
+		const QTECommand advancedSet2[5][5] =
 		{
-			{ CMD_RIGHT, CMD_DOWN, CMD_DOWN_RIGHT },
-			{ CMD_DOWN, CMD_DOWN, CMD_RIGHT },
-			{ CMD_RIGHT, CMD_LEFT, CMD_DOWN },
-			{ CMD_UP_RIGHT, CMD_UP, CMD_UP },
-			{ CMD_LEFT, CMD_UP, CMD_UP_LEFT }
+			{ CMD_LEFT, CMD_DOWN_LEFT, CMD_DOWN, CMD_DOWN_RIGHT, CMD_RIGHT },
+			{ CMD_RIGHT, CMD_DOWN_RIGHT, CMD_DOWN, CMD_DOWN_LEFT, CMD_LEFT },
+			{ CMD_DOWN, CMD_DOWN_RIGHT, CMD_RIGHT, CMD_DOWN, CMD_DOWN_RIGHT },
+			{ CMD_DOWN, CMD_DOWN_LEFT, CMD_LEFT, CMD_DOWN, CMD_DOWN_LEFT },
+			{ CMD_DOWN, CMD_DOWN_LEFT, CMD_LEFT, CMD_DOWN_LEFT, CMD_RIGHT }
 		};
 
 		pattern = rand() % 5;
-		commandCounts_[1] = 3;
+		commandCounts_[1] = 5;
 
 		for (int i = 0; i < commandCounts_[1]; i++)
 		{
@@ -149,17 +150,17 @@ void QTESystem::SetupCommands()
 
 
 		// 3セット目
-		const QTECommand advancedSet3[5][4] =
+		const QTECommand advancedSet3[5][6] =
 		{
-			{ CMD_RIGHT, CMD_DOWN, CMD_DOWN_RIGHT, CMD_LEFT },
-			{ CMD_LEFT, CMD_UP, CMD_UP_LEFT, CMD_RIGHT },
-			{ CMD_DOWN, CMD_UP, CMD_UP_RIGHT, CMD_DOWN },
-			{ CMD_DOWN_RIGHT, CMD_UP_LEFT, CMD_DOWN_LEFT, CMD_UP_RIGHT },
-			{ CMD_RIGHT, CMD_DOWN_RIGHT, CMD_UP_RIGHT, CMD_LEFT }
+			{ CMD_DOWN, CMD_DOWN_RIGHT, CMD_RIGHT, CMD_DOWN, CMD_DOWN_RIGHT, CMD_RIGHT },
+			{ CMD_DOWN, CMD_DOWN_LEFT, CMD_LEFT, CMD_DOWN, CMD_DOWN_LEFT, CMD_LEFT },
+			{ CMD_DOWN, CMD_DOWN_RIGHT, CMD_RIGHT, CMD_DOWN, CMD_DOWN_LEFT, CMD_LEFT },
+			{ CMD_RIGHT, CMD_DOWN, CMD_DOWN_RIGHT, CMD_DOWN, CMD_DOWN_RIGHT, CMD_RIGHT },
+			{ CMD_LEFT, CMD_DOWN, CMD_DOWN_LEFT, CMD_DOWN, CMD_DOWN_LEFT, CMD_LEFT }
 		};
 
 		pattern = rand() % 5;
-		commandCounts_[2] = 4;
+		commandCounts_[2] = 6;
 
 		for (int i = 0; i < commandCounts_[2]; i++)
 		{
@@ -174,15 +175,15 @@ void QTESystem::SetupCommands()
 }
 
 
-	// ボタン入力
-	QTECommand QTESystem::GetButtonInput(
-		const InputManager& input) const
+// ボタン入力
+QTECommand QTESystem::GetButtonInput(
+	const InputManager& input) const
+{
+	if (input.IsButtonTrigger(XINPUT_GAMEPAD_A) ||
+		input.IsKeyTrigger(DIK_K))
 	{
-		if (input.IsButtonTrigger(XINPUT_GAMEPAD_A) ||
-			input.IsKeyTrigger(DIK_K))
-		{
-			return CMD_A;
-		}
+		return CMD_A;
+	}
 
 	if (input.IsButtonTrigger(XINPUT_GAMEPAD_B) ||
 		input.IsKeyTrigger(DIK_L))
@@ -228,28 +229,35 @@ QTECommand QTESystem::GetStickInput(
 			x > y * 0.5f && y > x * 0.5f)
 		{
 			direction = CMD_DOWN_RIGHT;
-		} else if (x < 0.0f && y > 0.0f &&
-			-x > y * 0.5f && y > -x * 0.5f)
+		}
+		else if (x < 0.0f && y > 0.0f &&
+		 -x > y * 0.5f && y > -x * 0.5f)
 		{
 			direction = CMD_DOWN_LEFT;
-		} else if (x > 0.0f && y < 0.0f &&
-			x > -y * 0.5f && -y > x * 0.5f)
+		}
+		else if (x > 0.0f && y < 0.0f &&
+		 x > -y * 0.5f && -y > x * 0.5f)
 		{
 			direction = CMD_UP_RIGHT;
-		} else if (x < 0.0f && y < 0.0f &&
-			-x > -y * 0.5f && -y > -x * 0.5f)
+		}
+		else if (x < 0.0f && y < 0.0f &&
+		 -x > -y * 0.5f && -y > -x * 0.5f)
 		{
 			direction = CMD_UP_LEFT;
-		} else if (x > 0.0f && x >= y && x >= -y)
+		}
+		else if (x > 0.0f && x >= y && x >= -y)
 		{
 			direction = CMD_RIGHT;
-		} else if (x < 0.0f && -x >= y && -x >= -y)
+		}
+		else if (x < 0.0f && -x >= y && -x >= -y)
 		{
 			direction = CMD_LEFT;
-		} else if (y > 0.0f)
+		}
+		else if (y > 0.0f)
 		{
 			direction = CMD_DOWN;
-		} else
+		}
+		else
 		{
 			direction = CMD_UP;
 		}
@@ -310,7 +318,8 @@ void QTESystem::Update(const InputManager& input)
 	if (mode_ == QTE_BEGINNER)
 	{
 		command = GetButtonInput(input);
-	} else
+	}
+	else
 	{
 		command = GetStickInput(input);
 	}
@@ -325,7 +334,8 @@ void QTESystem::Update(const InputManager& input)
 				commandTimer_ = 0;
 				currentCommand_ = 0;
 			}
-		} else
+		}
+		else
 		{
 			if (commandTimer_ > kCommandAdvancedTimeLimit)
 			{
@@ -353,7 +363,8 @@ void QTESystem::Update(const InputManager& input)
 		{
 			NextSet();
 		}
-	} else
+	}
+	else
 	{
 		currentCommand_ = 0;
 		commandTimer_ = 0;
@@ -525,13 +536,16 @@ void QTESystem::DrawXboxButtons() const
 	if (correct == CMD_A)
 	{
 		colorA = 0x459B42FF;
-	} else if (correct == CMD_B)
+	}
+	else if (correct == CMD_B)
 	{
 		colorB = 0xD64545FF;
-	} else if (correct == CMD_X)
+	}
+	else if (correct == CMD_X)
 	{
 		colorX = 0x3289D5FF;
-	} else if (correct == CMD_Y)
+	}
+	else if (correct == CMD_Y)
 	{
 		colorY = 0xE7C33BFF;
 	}
@@ -620,12 +634,23 @@ void QTESystem::Draw() const
 		currentSet_ + 1
 	);
 
+	int commandCount = commandCounts_[currentSet_];
+	int boxWidth = 60;
+	int boxHeight = 60;
+	int gap = 10;
+	int centerX = 640;
+
+	int totalWidth = boxWidth * commandCount
+		+ gap * (commandCount - 1);
+
+	int startX = centerX - totalWidth / 2;
+
 	// コマンド表示
 	for (int i = 0;
 		i < commandCounts_[currentSet_];
 		i++)
 	{
-		int x = 390 + i * 130;
+		int x = startX + i * (boxWidth+gap);
 		int y = 280;
 
 		unsigned int color = 0x555555FF;
@@ -633,13 +658,14 @@ void QTESystem::Draw() const
 		if (i < currentCommand_)
 		{
 			color = 0x33AA66FF;
-		} else if (i == currentCommand_)
+		}
+		else if (i == currentCommand_)
 		{
 			color = 0x4488FFFF;
 		}
 
 		Novice::DrawBox(
-			x, y, 110, 60,
+			x, y, boxWidth, boxHeight,
 			0.0f, color,
 			kFillModeSolid
 		);
@@ -651,16 +677,17 @@ void QTESystem::Draw() const
 			// 上級者は矢印で表示
 			DrawCommandArrow(
 				command,
-				x + 55,
-				y + 30,
+				x + boxWidth / 2,
+				y + boxHeight / 2,
 				WHITE
 			);
-		} else
+		}
+		else
 		{
 			// 初心者はXYABを表示
 			Novice::ScreenPrintf(
-				x + 50,
-				y + 20,
+				x + boxWidth / 2 - 4,
+				y + boxHeight / 2 - 8,
 				"%s",
 				GetCommandText(command)
 			);

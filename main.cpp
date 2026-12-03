@@ -15,7 +15,7 @@
 
 #pragma comment(lib, "Xinput.lib")
 
-enum Sceen
+enum Scene
 {
 	TITLE,
 	PLAY,
@@ -91,6 +91,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 		}
 
+		
+
 		if ((input.IsKeyTrigger(DIK_ESCAPE) || input.IsButtonTrigger(XINPUT_GAMEPAD_BACK)) &&
 			(currentSceen == PLAY || currentSceen == BOSS || currentSceen == PINK)) {
 			currentSceen = MENU;
@@ -157,9 +159,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				break;
 
 			}
+			camera.Update(player.GetPosition());
 
 			player.Debug();
-			camera.Update(player.GetPosition());
 			map.Debug(camera);
 			player.Draw(camera);
 
