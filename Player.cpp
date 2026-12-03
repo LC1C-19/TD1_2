@@ -350,6 +350,9 @@ void Player::Debug()
 	Novice::ScreenPrintf(10, 90, "AttackTimer : %d", attackTimer_.GetElapsed());
 }
 
+
+
+//プレイヤの当たり判定とカ
 bool Player::IsAttackActive()const
 {
 	return isAttackActive;
@@ -378,4 +381,37 @@ int Player::GetAttackDamage()const
 void Player::SetAttackHit()
 {
 	hasAttackHit_ = true;
+}
+
+
+
+//弾
+int Player::GetMaxBullets()const
+{
+	return kMaxBullets;
+}
+
+bool Player::IsBulletActive(int index)const
+{
+	return bullets_[index].isActive;
+}
+
+Vector2 Player::GetBulletPosition(int index)const
+{
+	return bullets_[index].position;
+}
+
+float Player::GetBulletRadius(int index)const
+{
+	return bullets_[index].radius;
+}
+
+int Player::GetBulletDamage(int index)const
+{
+	return bullets_[index].damage;
+}
+
+void Player::DeactivateBullet(int index)
+{
+	bullets_[index].isActive = false;
 }
