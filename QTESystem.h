@@ -74,7 +74,7 @@ public:
 
 private:
     static const int kMaxSets = 3;
-    static const int kMaxCommands = 4;
+    static const int kMaxCommands = 9;
 
     // 同じ方向を維持するフレーム数
     int stickHoldTimer_;

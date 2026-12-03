@@ -16,7 +16,7 @@
 
 #pragma comment(lib, "Xinput.lib")
 
-enum Sceen
+enum Scene
 {
 	TITLE,
 	PLAY,
@@ -94,6 +94,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 		}
 
+		
+
 		if ((input.IsKeyTrigger(DIK_ESCAPE) || input.IsButtonTrigger(XINPUT_GAMEPAD_BACK)) &&
 			(currentSceen == PLAY || currentSceen == BOSS || currentSceen == PINK || currentSceen == GREEN_BOSS)) {
 			currentSceen = MENU;
@@ -166,6 +168,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
 				);
+			camera.Update(player.GetPosition());
 
 				// ボスマップの中央下へ配置
 				player.SetPosition({
@@ -198,7 +201,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			}
 			player.Debug();
-			camera.Update(player.GetPosition());
 			map.Debug(camera);
 			player.Draw(camera);
 
