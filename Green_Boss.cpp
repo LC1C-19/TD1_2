@@ -8,10 +8,14 @@
 namespace {
 	const int kHoverFrames = 120;
 	const int kWindFrames = 45;
+	const int kDashFrames = 18;
+	const float kDashSpeed = 14.0f;
 	const float kWindSpeed = 6.0f;
 	const float kWindSpread = 0.25f;
 	const int kTornadoFrames = 100;
 	const float kTornadoSpeed = 3.0f;
+	const int kRootWarningFrames = 36;
+	const int kRootSpikeFrames = 24;
 }
 
 Green::Green() {
@@ -19,11 +23,14 @@ Green::Green() {
 }
 
 void Green::Update(Vector2 playerPosition) {
+	if (state_ == State::Dash) {
+		MoveDash();
+	}
+
 	timer_.Update();
 
 	if (timer_.IsFinished()) {
-		switch (state_)
-		{
+		switch (state_) {
 		case State::Hover:
 		{
 			const Vector2 origin = GetPosition();
@@ -31,28 +38,43 @@ void Green::Update(Vector2 playerPosition) {
 				playerPosition.y - origin.y,
 				playerPosition.x - origin.x
 			);
-			if (nextAttackTornado_) {
-				state_ = State::Tornado;
-				timer_.Start(kTornadoFrames);
-			} else {
+
+			switch (nextAttack_) {
+			case 0:
 				state_ = State::WindShot;
 				timer_.Start(kWindFrames);
+				break;
+			case 1:
+				state_ = State::Tornado;
+				timer_.Start(kTornadoFrames);
+				break;
+			case 2:
+				state_ = State::Dash;
+				timer_.Start(kDashFrames);
+				break;
+			case 3:
+				rootPosition_ = playerPosition;
+				state_ = State::RootWarning;
+				timer_.Start(kRootWarningFrames);
+				break;
 			}
-			nextAttackTornado_ = !nextAttackTornado_;
+			nextAttack_ = (nextAttack_ + 1) % 4;
 			break;
 		}
-		case State::WindShot:
-			state_ = State::Hover;
-			timer_.Start(kHoverFrames);
+		case State::RootWarning:
+			state_ = State::RootSpike;
+			timer_.Start(kRootSpikeFrames);
 			break;
+
+		case State::WindShot:
 		case State::Tornado:
+		case State::Dash:
+		case State::RootSpike:
 			state_ = State::Hover;
 			timer_.Start(kHoverFrames);
 			break;
 		}
 	}
-
-	//発射中はワープや全方位を止める
 	Boss::Update(state_ == State::Hover);
 }
 
@@ -63,6 +85,13 @@ void Green::Draw(const Camera& camera) {
 	}
 	if (state_ == State::Tornado) {
 		DrawTornado(camera);
+		return;
+	}
+	if (state_ == State::RootWarning || state_ == State::RootSpike) {
+		DrawRoot(camera);
+		return;
+	}
+	if (state_ != State::WindShot) {
 		return;
 	}
 
@@ -102,7 +131,7 @@ void Green::SummonPlants() {
 	const float kMapHeightPx = kBossMapHeight * kTileSize;
 
 	const Vector2 origin = GetPosition();
-	
+
 	for (int i = 0;i < kPlantCount;i++) {
 		const float offsetX = static_cast<float>(i - 1) * 110.0f;
 		const float offsetY = i == 1 ? 140.0f : 70.0f;
@@ -115,6 +144,20 @@ void Green::SummonPlants() {
 	hasSummonedPlant_ = true;
 }
 
+void Green::MoveDash() {
+	const float margin = 30.0f;
+	const float maxX = kBossMapWidth * kTileSize - margin;
+	const float maxY = kBossMapHeight * kTileSize - margin;
+
+	Vector2 position = GetPosition();
+	position.x = std::clamp(
+		position.x + std::cos(windAngle_) * kDashSpeed, margin, maxX
+	);
+	position.y = std::clamp(
+		position.y + std::sin(windAngle_) * kDashSpeed, margin, maxY
+	);
+	SetPosition(position);
+}
 
 void Green::DrawPlants(const Camera& camera) const {
 	if (!hasSummonedPlant_) {
@@ -154,6 +197,31 @@ void Green::DrawTornado(const Camera& camera)const {
 			width, 7, 0.0f,
 			ring % 2 == 0 ? 0x88FFCCFF : 0xCCFFEEFF,
 			kFillModeWireFrame
+		);
+	}
+}
+void Green::DrawRoot(const Camera& camera) const {
+	const Vector2 screen = camera.WorldToScreen(rootPosition_);
+	const int x = static_cast<int>(screen.x);
+	const int y = static_cast<int>(screen.y);
+
+	if (state_ == State::RootWarning) {
+		Novice::DrawEllipse(
+			x, y, 42, 26, 0.0f, 0xAAFF55FF, kFillModeWireFrame
+		);
+		return;
+	}
+
+	Novice::DrawEllipse(
+		x, y, 42, 26, 0.0f, 0x386B30FF, kFillModeSolid
+	);
+
+	const int height = (std::min)(timer_.GetElapsed() + 1, 6) * 12;
+	for (int root = -1;root <= 1;++root) {
+		const int rootHeight = root == 0 ? height : height * 2 / 3;
+		Novice::DrawEllipse(
+			x + root * 22, y - rootHeight / 2,
+			9, rootHeight / 2, 0.0f, 0x79BF42FF, kFillModeSolid
 		);
 	}
 }

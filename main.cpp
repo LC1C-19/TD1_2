@@ -95,7 +95,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		}
 
 		if ((input.IsKeyTrigger(DIK_ESCAPE) || input.IsButtonTrigger(XINPUT_GAMEPAD_BACK)) &&
-			(currentSceen == PLAY || currentSceen == BOSS || currentSceen == PINK)) {
+			(currentSceen == PLAY || currentSceen == BOSS || currentSceen == PINK || currentSceen == GREEN_BOSS)) {
 			currentSceen = MENU;
 		}
 		switch (currentSceen)
@@ -408,12 +408,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			int playerTileX = static_cast<int>(PlayerPosition.x) / kTileSize;
 			int playerTileY = static_cast<int>(PlayerPosition.y) / kTileSize;
 
-			if (playerTileX >= 4 &&
-				playerTileY <= kMapHeight - 4) {
+			if (playerTileX >= kMapWidth - 4 &&
+				playerTileY <= 3) {
 				player.SetPosition({ 640.0f,620.0f });
 				currentSceen = GREEN_BOSS;
 				break;
+
 			}
+
 			map.DebugBoss(camera);
 			green.Draw(camera);
 			player.Draw(camera);

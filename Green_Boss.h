@@ -19,7 +19,10 @@ private:
 	{
 		Hover,
 		WindShot,
-		Tornado
+		Tornado,
+		Dash,
+		RootWarning,
+		RootSpike
 	};
 
 	static const int kMaxHp = 10;
@@ -27,10 +30,13 @@ private:
 
 	int hp_ = kMaxHp;
 	bool hasSummonedPlant_ = false;
-	bool nextAttackTornado_ = false;
+	int nextAttack_ = 0;
+	Vector2 rootPosition_ = {};
 	Vector2 PlantPositions_[kPlantCount] = {};
 
 	void SummonPlants();
+	void MoveDash();
+	void DrawRoot(const Camera& camera)const;
 	void DrawTornado(const Camera& camera)const;
 	void DrawPlants(const Camera& camera) const;
 
