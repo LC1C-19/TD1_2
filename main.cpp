@@ -155,6 +155,27 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			}
 
+			// 右下に到達したら青ボスステージへ
+			if (playerTileX >= kMapWidth - 4 &&
+				playerTileY >= kMapHeight - 4) {
+
+				// カメラをボスマップ用に変更
+				camera.Initialize(
+					static_cast<float>(kBossMapWidth * kTileSize),
+					static_cast<float>(kBossMapHeight * kTileSize)
+				);
+
+				// ボスマップの中央下へ配置
+				player.SetPosition({
+					kBossMapWidth * kTileSize / 2.0f,
+					kBossMapHeight * kTileSize - 100.0f
+					});
+
+				blue_boss = Blue_Boss{};
+				currentSceen = BLUE_BOSS;
+				break;
+			}
+
 			player.Debug();
 			camera.Update(player.GetPosition());
 			map.Debug(camera);
@@ -258,21 +279,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				static_cast<float>(kBossMapHeight * kTileSize)
 			);
 			camera.Update(player.GetPosition());
-			/*blue_boss.Update();*/
+			blue_boss.Update();
 
-			Vector2 PlayerPosition = player.GetPosition();
-			int playerTileX = static_cast<int>(PlayerPosition.x) / kTileSize;
-			int playerTileY = static_cast<int>(PlayerPosition.y) / kTileSize;
+			
 
-			if (playerTileX >= kMapWidth - 4 &&
-				playerTileY <= kMapHeight - 4) {
-				player.SetPosition({ 640.0f,620.0f });
-				currentSceen = BLUE_BOSS;
-				break;
-			}
-
-			map.Debug(camera);
-			boss.Draw(camera);
+			map.DebugBoss(camera);
+			blue_boss.Draw(camera);
 			player.Draw(camera);
 
 			// QTEは最後に描画
