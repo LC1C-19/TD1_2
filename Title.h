@@ -3,6 +3,7 @@
 
 enum Select
 {
+	SELECT_TUTORIAL,
 	SELECT_START,
 	SELECT_EXIT,
 };
@@ -20,6 +21,7 @@ public:
 
 private:
 	int selectMenu_;
+	bool isTutorial_;
 	bool isStart_;
 	bool isExit_;
 
