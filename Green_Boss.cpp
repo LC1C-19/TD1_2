@@ -76,7 +76,8 @@ void Green::Update(Vector2 playerPosition) {
 			break;
 		}
 	}
-	Boss::Update(state_ == State::Hover);
+	const bool isHovering = state_ == State::Hover;
+	Boss::Update(isHovering,isHovering);
 }
 
 void Green::Draw(const Camera& camera) {

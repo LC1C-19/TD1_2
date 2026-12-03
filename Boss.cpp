@@ -1,6 +1,8 @@
 ﻿#include "Boss.h"
 #include "Camera.h"
 #include "PINK.h"
+#include "Green_Boss.h"
+#include "Collision.h"
 #include <Novice.h>
 #include <cmath>
 #include <cstdlib>
@@ -27,6 +29,10 @@ Boss::Boss() {
 	};
 	radius_ = 30.0f;
 
+	moveTarget_ = GetPosition();
+	moveSpeed_ = 3.0f;
+	moveTimer_ = 0;
+
 	warpTimer_.Start(randomFrame(5, 9));
 	attackTimer_.Start(randomFrame(4, 7));
 
@@ -37,7 +43,11 @@ Boss::Boss() {
 		bullets_[i].isActive = false;
 	}
 }
-void Boss::Update(bool canUseCommonAttack) {
+void Boss::Update(bool canUseCommonAttack, bool canWalk) {
+
+	if (canWalk) {
+		UpdateMovement();
+	}
 
 	//Hover中だけワープと全方位弾を更新
 	if (canUseCommonAttack) {
@@ -72,6 +82,20 @@ void Boss::Update(bool canUseCommonAttack) {
 			bullets_[i].isActive = false;
 		}
 	}
+}
+
+bool Boss::IsRadialBulletHit(Vector2 playerPosition, Vector2 playerHalfSize) const {
+	for (const auto& bullet : bullets_) {
+		if (!bullet.isActive) {
+			continue;
+		}
+		if (collision::IntersectsBoxEllipse(
+			playerPosition, playerHalfSize,
+			bullet.position, { bullet.radius,bullet.radius })) {
+			return true;
+		}
+	}
+	return false;
 }
 
 void Boss::Warp() {
@@ -122,6 +146,42 @@ void Boss::SetPosition(Vector2 position) {
 	position_ = position;
 }
 
+void Boss::UpdateMovement()
+{
+
+	moveTimer_--;
+
+	Vector2 position = GetPosition();
+
+	Vector2 difference = {
+		moveTarget_.x - position.x,
+		moveTarget_.y - position.y
+	};
+
+	float distance = std::sqrt(
+		difference.x * difference.x +
+		difference.y * difference.y
+	);
+
+	// 目的地へ到着、または移動時間切れ
+	if (distance <= moveSpeed_ ||
+		moveTimer_ <= 0)
+	{
+		SelectMoveTarget();
+		return;
+	}
+
+	Vector2 velocity = {
+		difference.x / distance * moveSpeed_,
+		difference.y / distance * moveSpeed_
+	};
+
+	position.x += velocity.x;
+	position.y += velocity.y;
+
+	SetPosition(position);
+}
+
 void Boss::Draw(const Camera& camera)
 {
 	Vector2 bossScreenPosition =
@@ -158,4 +218,26 @@ void Boss::Draw(const Camera& camera)
 			kFillModeSolid
 		);
 	}
+}
+
+void Boss::SelectMoveTarget() {
+	const int left =
+		4 * kTileSize;
+
+	const int rigth =
+		(kBossMapWidth - 4) * kTileSize;
+
+	const int top =
+		3 * kTileSize;
+
+	//ボスはマップ上半分を移動	
+	const int bottom =
+		(kBossMapHeight / 2) * kTileSize;
+
+	moveTarget_.x = static_cast<float>(left + rand() % (rigth - left + 1));
+	moveTarget_.y = static_cast<float>(top + rand() % (bottom - top + 1));
+
+	//次の目的地を選びなおすまで2~4秒
+	moveTimer_ =
+		120 + rand() % 121;
 }

@@ -84,8 +84,6 @@ private:
 	void DrawBarrier(const Camera& camera);
 	void PrepareBeam(Vector2 playerPosition);
 	void UpdateState(Vector2 playerPosition);
-	void UpdateMovement();
-	void SelectMoveTarget();
 	void SpawnMagma();
 	void UpdateMagma();
 	void DrawMagma(const Camera& camera);
@@ -95,10 +93,7 @@ private:
 	static constexpr float kFlameRange = 240.0f;
 	static constexpr float kFlameHalfAngle = 0.4f;
 
-	Vector2 moveTarget_ = {};
-	float moveSpeed_ = 3.0f;
 	float flameAngle_ = 0.0f;
-	int moveTimer_ = 0;
 	int GetBarrierBaseRadius() const;
 
 	FlameCircle GetFlameCircle(int row, int Iane) const;

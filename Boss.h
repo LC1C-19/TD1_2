@@ -18,8 +18,9 @@ public:
 	};
 
 	Boss();
-	void Update(bool canUseCommonAttack=true);
+	void Update(bool canUseCommonAttack=true, bool canWalk=true);
 	void Draw(const Camera& camera);
+	bool IsRadialBulletHit(Vector2 playerPosition, Vector2 playerHalfSize) const;
 
 protected:
 	void ClearBullets();
@@ -30,11 +31,18 @@ private:
 	void Warp();
 	void FireRadialBullets();
 
+	void UpdateMovement();
+	void SelectMoveTarget();
+
 	Vector2 position_ = {
 		25.0f*kTileSize,
 		5.0f * kTileSize
 	};
 	float radius_;
+
+	Vector2 moveTarget_ = {};
+	float moveSpeed_ = 3.0f;
+	int moveTimer_ = 0;
 
 	GameTimer warpTimer_;
 	GameTimer attackTimer_;

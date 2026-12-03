@@ -17,14 +17,14 @@ Pink::Pink() {
 	barrier_.isActive = false;
 	barrier_.animationTimer = 0;
 
-	moveTarget_ = GetPosition();
-	moveSpeed_ = 3.0f;
-	moveTimer_ = 0;
 }
 
 void Pink::Update(Vector2 playerPosition) {
 
-	UpdateMovement();
+	const bool isHovering = state_.current == State::Hover;
+	const bool canWalk = isHovering || state_.current == State::Magma;
+
+	Boss::Update(isHovering, canWalk);
 	UpdateMagma();
 
 	if (barrier_.isActive) {
@@ -80,51 +80,6 @@ void Pink::SpawnMagma() {
 	}
 }
 
-void Pink::UpdateMovement()
-{
-	// ビーム・打撃・スタン中は移動しない
-	if (state_.current == State::BeamWarning ||
-		state_.current == State::Beam ||
-		state_.current == State::Strike ||
-		state_.current == State::FlameWarning ||
-		state_.current == State::FlameThrower ||
-		state_.current == State::Stunned)
-	{
-		return;
-	}
-
-	moveTimer_--;
-
-	Vector2 position = GetPosition();
-
-	Vector2 difference = {
-		moveTarget_.x - position.x,
-		moveTarget_.y - position.y
-	};
-
-	float distance = std::sqrt(
-		difference.x * difference.x +
-		difference.y * difference.y
-	);
-
-	// 目的地へ到着、または移動時間切れ
-	if (distance <= moveSpeed_ ||
-		moveTimer_ <= 0)
-	{
-		SelectMoveTarget();
-		return;
-	}
-
-	Vector2 velocity = {
-		difference.x / distance * moveSpeed_,
-		difference.y / distance * moveSpeed_
-	};
-
-	position.x += velocity.x;
-	position.y += velocity.y;
-
-	SetPosition(position);
-}
 
 void Pink::ChangeState(State nextState) {
 	state_.current = nextState;
@@ -580,28 +535,6 @@ bool Pink::IsMagmaHit(
 		}
 	}
 	return false;
-}
-
-void Pink::SelectMoveTarget() {
-	const int left =
-		4 * kTileSize;
-
-	const int rigth =
-		(kBossMapWidth - 4) * kTileSize;
-
-	const int top =
-		3 * kTileSize;
-
-	//ボスはマップ上半分を移動	
-	const int bottom =
-		(kBossMapHeight / 2) * kTileSize;
-
-	moveTarget_.x = static_cast<float>(left + rand() % (rigth - left + 1));
-	moveTarget_.y = static_cast<float>(top + rand() % (bottom - top + 1));
-
-	//次の目的地を選びなおすまで2~4秒
-	moveTimer_ =
-		120 + rand() % 121;
 }
 
 void Pink::UpdateMagma() {
