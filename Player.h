@@ -42,6 +42,13 @@ public:
 	int GetAttackDamage() const;
 	void SetAttackHit();
 
+	int GetMaxBullets() const;
+	bool IsBulletActive(int index) const;
+	Vector2 GetBulletPosition(int index) const;
+	float GetBulletRadius(int index) const;
+	int GetBulletDamage(int index) const;
+	void DeactivateBullet(int index);
+
 private:
 
 	enum State
