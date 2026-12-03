@@ -8,6 +8,8 @@
 #include<Xinput.h>
 #pragma comment(lib, "Xinput.lib")
 
+#include <algorithm>
+
 void Player::Initialize()
 {
 	position_ = { 640.0f, 360.0f };
@@ -352,4 +354,63 @@ void Player::Debug()
 	Novice::ScreenPrintf(10, 30, "position {%.2f : %.2f}", position_.x, position_.y);
 	Novice::ScreenPrintf(10, 70, "State : %d", static_cast<int>(state_));
 	Novice::ScreenPrintf(10, 90, "AttackTimer : %d", attackTimer_.GetElapsed());
+}
+
+
+
+bool Player::IsAttackHit(Vector2 position, float radius) const
+{
+	// 攻撃判定が無効なら終了
+	if (!isAttackActive)
+	{
+		return false;
+	}
+
+	// 攻撃判定の四辺
+	float left = attackPosition.x - attackSize.x / 2.0f;
+	float right = attackPosition.x + attackSize.x / 2.0f;
+	float top = attackPosition.y - attackSize.y / 2.0f;
+	float bottom = attackPosition.y + attackSize.y / 2.0f;
+
+	// 円の中心から矩形内の最も近い点を求める
+	float closestX = std::clamp(position.x, left, right);
+	float closestY = std::clamp(position.y, top, bottom);
+
+	// 座標の差
+	float dx = position.x - closestX;
+	float dy = position.y - closestY;
+
+	// 当たっているか
+	return dx * dx + dy * dy <= radius * radius;
+}
+
+
+bool Player::IsBulletHit(Vector2 position, float radius)
+{
+	for (int i = 0; i < kMaxBullets; i++)
+	{
+		// 存在しない弾は判定しない
+		if (!bullets_[i].isActive)
+		{
+			continue;
+		}
+
+		// 中心座標の差
+		float dx = bullets_[i].position.x - position.x;
+		float dy = bullets_[i].position.y - position.y;
+
+		// 半径の合計
+		float totalRadius = bullets_[i].radius + radius;
+
+		// 円と円の当たり判定
+		if (dx * dx + dy * dy <= totalRadius * totalRadius)
+		{
+			// 命中した弾を消す
+			bullets_[i].isActive = false;
+
+			return true;
+		}
+	}
+
+	return false;
 }

@@ -35,6 +35,11 @@ public:
 	void UpdateBullets();
 	void DrawBullets(const Camera& camera)const;
 
+	// 近接攻撃の当たり判定
+	bool IsAttackHit(Vector2 position, float radius) const;
+	// 弾の当たり判定
+	bool IsBulletHit(Vector2 position, float radius);
+
 private:
 
 	enum State

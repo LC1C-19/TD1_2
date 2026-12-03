@@ -281,6 +281,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			camera.Update(player.GetPosition());
 			blue_boss.Update();
 
+
+			// 青ボスの更新
+			blue_boss.Update();
+
+			
 			
 
 			map.DebugBoss(camera);
