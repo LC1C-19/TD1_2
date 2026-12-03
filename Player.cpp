@@ -13,7 +13,6 @@
 void Player::Initialize()
 {
 	position_ = { 640.0f, 360.0f };
-	size_ = { 48.0f, 48.0f };
 	direction_ = { 0.0f, 1.0f };
 	hp_ = 5;
 	state_ = NORMAL;
@@ -23,9 +22,6 @@ void Player::Initialize()
 	hasAttackHit_ = false;
 	attackSize = { 0.0f,0.0f };
 	attackPosition = { 0.0f,0.0f };
-	speed_ = 5.0f;
-
-	bulletSpeed_ = 12.0f;
 
 	for (int i = 0; i < kMaxBullets; i++)
 	{
@@ -47,8 +43,8 @@ void Player::Update(const InputManager& input, const Map& map)
 			state_ = ATTACK_A;
 			attackTimer_.Start(15);
 
-			attackDamage_ = 10;
-			attackSize = { 48.0f,48.0f };
+			attackDamage_ = 20;
+			attackSize = { 60.0f,60.0f };
 			isAttackActive = false;
 			hasAttackHit_ = false;
 		}
@@ -58,8 +54,8 @@ void Player::Update(const InputManager& input, const Map& map)
 			state_ = ATTACK_B;
 			attackTimer_.Start(35);
 
-			attackDamage_ = 20;
-			attackSize = { 60.0f,60.0f };
+			attackDamage_ = 10;
+
 			isAttackActive = false;
 			hasAttackHit_ = false;
 		}
@@ -297,7 +293,7 @@ void Player::SpawnBullet()
 
 			bullets_[i].lifeTime = 60;
 			bullets_[i].isActive = true;
-			bullets_[i].damage = 10;
+			bullets_[i].damage = attackDamage_;
 
 			break;
 		}
@@ -358,59 +354,66 @@ void Player::Debug()
 
 
 
-bool Player::IsAttackHit(Vector2 position, float radius) const
+//プレイヤの当たり判定とカ
+bool Player::IsAttackActive()const
 {
-	// 攻撃判定が無効なら終了
-	if (!isAttackActive)
-	{
-		return false;
-	}
+	return isAttackActive;
+}
 
-	// 攻撃判定の四辺
-	float left = attackPosition.x - attackSize.x / 2.0f;
-	float right = attackPosition.x + attackSize.x / 2.0f;
-	float top = attackPosition.y - attackSize.y / 2.0f;
-	float bottom = attackPosition.y + attackSize.y / 2.0f;
+bool Player::HasAttackHit()const
+{
+	return hasAttackHit_;
+}
 
-	// 円の中心から矩形内の最も近い点を求める
-	float closestX = std::clamp(position.x, left, right);
-	float closestY = std::clamp(position.y, top, bottom);
+Vector2 Player::GetAttackPosition()const
+{
+	return attackPosition;
+}
 
-	// 座標の差
-	float dx = position.x - closestX;
-	float dy = position.y - closestY;
+Vector2 Player::GetAttackSize()const
+{
+	return attackSize;
+}
 
-	// 当たっているか
-	return dx * dx + dy * dy <= radius * radius;
+int Player::GetAttackDamage()const
+{
+	return attackDamage_;
+}
+
+void Player::SetAttackHit()
+{
+	hasAttackHit_ = true;
 }
 
 
-bool Player::IsBulletHit(Vector2 position, float radius)
+
+//弾
+int Player::GetMaxBullets()const
 {
-	for (int i = 0; i < kMaxBullets; i++)
-	{
-		// 存在しない弾は判定しない
-		if (!bullets_[i].isActive)
-		{
-			continue;
-		}
+	return kMaxBullets;
+}
 
-		// 中心座標の差
-		float dx = bullets_[i].position.x - position.x;
-		float dy = bullets_[i].position.y - position.y;
+bool Player::IsBulletActive(int index)const
+{
+	return bullets_[index].isActive;
+}
 
-		// 半径の合計
-		float totalRadius = bullets_[i].radius + radius;
+Vector2 Player::GetBulletPosition(int index)const
+{
+	return bullets_[index].position;
+}
 
-		// 円と円の当たり判定
-		if (dx * dx + dy * dy <= totalRadius * totalRadius)
-		{
-			// 命中した弾を消す
-			bullets_[i].isActive = false;
+float Player::GetBulletRadius(int index)const
+{
+	return bullets_[index].radius;
+}
 
-			return true;
-		}
-	}
+int Player::GetBulletDamage(int index)const
+{
+	return bullets_[index].damage;
+}
 
-	return false;
+void Player::DeactivateBullet(int index)
+{
+	bullets_[index].isActive = false;
 }

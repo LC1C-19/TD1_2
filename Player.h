@@ -35,10 +35,19 @@ public:
 	void UpdateBullets();
 	void DrawBullets(const Camera& camera)const;
 
-	// 近接攻撃の当たり判定
-	bool IsAttackHit(Vector2 position, float radius) const;
-	// 弾の当たり判定
-	bool IsBulletHit(Vector2 position, float radius);
+	bool IsAttackActive() const;
+	bool HasAttackHit() const;
+	Vector2 GetAttackPosition() const;
+	Vector2 GetAttackSize() const;
+	int GetAttackDamage() const;
+	void SetAttackHit();
+
+	int GetMaxBullets() const;
+	bool IsBulletActive(int index) const;
+	Vector2 GetBulletPosition(int index) const;
+	float GetBulletRadius(int index) const;
+	int GetBulletDamage(int index) const;
+	void DeactivateBullet(int index);
 
 private:
 
@@ -52,7 +61,7 @@ private:
 	State state_ = NORMAL;
 
 	Vector2 position_ = {};
-	Vector2 size_ = { 48.0f, 48.0f };
+	const Vector2 size_ = { 48.0f, 48.0f };
 	Vector2 direction_ = { 0.0f, 1.0f };
 
 	GameTimer attackTimer_;
@@ -65,14 +74,14 @@ private:
 
 	int hp_ = 5;
 
-	float speed_ = 5.0f;
+	const float speed_ = 8.0f;
 
 	//弾
 	static const int kMaxBullets = 10;
 
 	Bullet bullets_[kMaxBullets];
 
-	float bulletSpeed_;
+	const float bulletSpeed_=12.0f;
 
 
 };
