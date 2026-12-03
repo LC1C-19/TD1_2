@@ -36,6 +36,8 @@ private:
 		Beam,
 		FlameWarning,
 		FlameThrower,
+		LiftObjects,
+		ThrowObjects,
 		Strike,
 		Stunned
 	};
@@ -78,6 +80,11 @@ private:
 		int radius;
 	};
 
+	struct FloatingObject {
+		Vector2 position = {};
+		float angle = 0.0f;
+	};
+
 	void ChangeState(State nextState);
 	void ActivateBarrier();
 	void DrawAttack(const Camera& camera);
@@ -88,11 +95,15 @@ private:
 	void UpdateMagma();
 	void DrawMagma(const Camera& camera);
 	void DrawFlame(const Camera& camera, bool isWarning) const;
+	void StartLiftObjects();
+	void DrawFloatingObjects(const Camera& camera)const;
 
+	static const int kObjectCount = 3;
 	static const int kMaxMagma = 30;
 	static constexpr float kFlameRange = 240.0f;
 	static constexpr float kFlameHalfAngle = 0.4f;
 
+	FloatingObject floatingObjects_[kObjectCount] = {};
 	float flameAngle_ = 0.0f;
 	int GetBarrierBaseRadius() const;
 

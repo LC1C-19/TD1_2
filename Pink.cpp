@@ -21,10 +21,6 @@ Pink::Pink() {
 
 void Pink::Update(Vector2 playerPosition) {
 
-	const bool isHovering = state_.current == State::Hover;
-	const bool canWalk = isHovering || state_.current == State::Magma;
-
-	Boss::Update(isHovering, canWalk);
 	UpdateMagma();
 
 	if (barrier_.isActive) {
@@ -34,11 +30,9 @@ void Pink::Update(Vector2 playerPosition) {
 	//先に現在の特殊攻撃状態を更新
 	UpdateState(playerPosition);
 
-	//Hover中だけワープと全方位弾を許可
-	bool canUseCommonAttack =
-		state_.current == State::Hover;
-	//弾の移動処理自体は常に実行される
-	Boss::Update(canUseCommonAttack);
+	const bool isHovering = state_.current == State::Hover;
+	const bool canWalk = isHovering || state_.current == State::Magma;
+	Boss::Update(isHovering, canWalk);
 }
 
 void Pink::Draw(const Camera& camera) {
@@ -170,6 +164,10 @@ void Pink::UpdateState(Vector2 playerPosition) {
 				ChangeState(State::Strike);
 				break;
 			case 4:
+				StartLiftObjects();
+				ChangeState(State::LiftObjects);
+				break;
+			case 5:
 				ActivateBarrier();
 				state_.timer = 0;
 				break;
@@ -225,6 +223,33 @@ void Pink::UpdateState(Vector2 playerPosition) {
 		}
 		break;
 	}
+	case State::LiftObjects:
+		for (auto& object : floatingObjects_) {
+			object.position.y -= 1.5f;
+		}
+		if (state_.timer >= 45) {
+			for (auto& object : floatingObjects_) {
+				object.angle = std::atan2(
+					playerPosition.y - object.position.y,
+					playerPosition.x - object.position.x
+				);
+			}
+			ChangeState(State::ThrowObjects);
+		}
+		break;
+	case State::ThrowObjects:
+		for (auto& object : floatingObjects_) {
+			object.angle = TurnToward(
+				object.angle, object.position, playerPosition, 0.008f
+			);
+
+			object.position.x += std::cos(object.angle) * 9.0f;
+			object.position.y += std::sin(object.angle) * 9.0f;
+		}
+		if (state_.timer >= 60) {
+			ChangeState(State::Hover);
+		}
+		break;
 	case State::Strike:
 		//打撃は短め
 		if (state_.timer >= 45) {
@@ -347,12 +372,41 @@ void Pink::DrawAttack(const Camera& camera) {
 		Novice::ScreenPrintf(10, 80, "Boss State : FlameThrower");
 		DrawFlame(camera, false);
 		break;
+	case State::LiftObjects:
+		Novice::ScreenPrintf(10, 80, "Boss State : LiftObjects");
+		break;
+	case State::ThrowObjects:
+		Novice::ScreenPrintf(10, 80, "Boss State : ThrowObjects");
+		DrawFloatingObjects(camera);
+		break;
 	case State::Strike:
 		Novice::ScreenPrintf(10, 80, "Boss State : Strike");
 		break;
 	case State::Stunned:
 		Novice::ScreenPrintf(10, 80, "Boss State : stunned");
 		break;
+	}
+}
+
+void Pink::StartLiftObjects() {
+	const Vector2 origin = GetPosition();
+	for (int i = 0;i < kObjectCount;++i) {
+		floatingObjects_[i].position = {
+			origin.x + static_cast<float>(i - 1) * 72.0f,
+			origin.y + 64.0f
+		};
+	}
+}
+void Pink::DrawFloatingObjects(const Camera& camera) const {
+	const float rotation = static_cast<float>(state_.timer) * 0.06f;
+	for (const auto& object : floatingObjects_) {
+		const Vector2 screen = camera.WorldToScreen(object.position);
+
+		Novice::DrawBox(
+			static_cast<int>(screen.x) - 13,
+			static_cast<int>(screen.y) - 13,
+			26, 26, rotation, 0xBD7CFFFF, kFillModeSolid
+		);
 	}
 }
 
