@@ -46,24 +46,35 @@ Boss::Boss() {
 	}
 }
 void Boss::Update(bool canUseCommonAttack, bool canWalk) {
+	warpArrivalTimer_.Update();
 
-	if (canWalk) {
-		UpdateMovement();
-	}
-
-	//Hover中だけワープと全方位弾を更新
+	bool warpedThisFrame = false;
 	if (canUseCommonAttack) {
 		warpTimer_.Update();
-		if (warpTimer_ .IsFinished()) {
+		isWarpWarning_ = warpTimer_.GetRemaining() <= kWarpWanringFrames;
+
+		if (warpTimer_.IsFinished()) {
 			Warp();
 			warpTimer_.Start(randomFrame(5, 9));
+			warpArrivalTimer_.Start(kWarpArrivalFrames);
+			isWarpWarning_ = false;
+			warpedThisFrame = true;
 		}
-
-		attackTimer_.Update();
-		if (attackTimer_.IsFinished()) {
-			FireRadialBullets();
-			attackTimer_.Start(randomFrame(4, 7));
+		if (!isWarpWarning_ && !warpedThisFrame) {
+			attackTimer_.Update();
+			if (attackTimer_.IsFinished()) {
+				FireRadialBullets();
+				attackTimer_.Start(randomFrame(4, 7));
+			}
 		}
+	} else if (isWarpWarning_) {
+		//特殊攻撃が始まったら、次の待機時に予告を最初から出す
+		warpTimer_.Start(kWarpWanringFrames + 1);
+		isWarpWarning_ = false;
+	}
+	if (canWalk && !isWarpWarning_ && !warpedThisFrame && 
+		warpArrivalTimer_.IsFinished()) {
+		UpdateMovement();
 	}
 
 	//発射済みの弾は、特殊攻撃中でも移動させる
@@ -189,11 +200,24 @@ void Boss::Draw(const Camera& camera)
 	Vector2 bossScreenPosition =
 		camera.WorldToScreen(position_);
 
+	const float kSmallScale = 0.3f;
+	float scale = 1.0f;
+
+	if (isWarpWarning_) {
+		const float t = static_cast<float>(warpTimer_.GetRemaining())
+			/ kWarpWanringFrames;
+		scale = kSmallScale + (1.0f - kSmallScale) * t;
+	} else if (!warpArrivalTimer_.IsFinished()) {
+		const float t = static_cast<float>(warpArrivalTimer_.GetElapsed())
+			/ kWarpArrivalFrames;
+		scale = kSmallScale + (1.0f - kSmallScale) * t;
+	}
+	const int drawRadius = static_cast<int>(radius_ * scale);
+
 	Novice::DrawEllipse(
 		static_cast<int>(bossScreenPosition.x),
 		static_cast<int>(bossScreenPosition.y),
-		static_cast<int>(radius_),
-		static_cast<int>(radius_),
+		drawRadius,drawRadius,
 		0.0f,
 		RED,
 		kFillModeSolid

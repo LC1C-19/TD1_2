@@ -47,6 +47,11 @@ private:
 	float moveSpeed_ = 3.0f;
 	int moveTimer_ = 0;
 
+	static const int kWarpWanringFrames = 30;
+	static const int kWarpArrivalFrames = 20;
+	bool isWarpWarning_ = false;
+
+	GameTimer warpArrivalTimer_;
 	GameTimer warpTimer_;
 	GameTimer attackTimer_;
 
