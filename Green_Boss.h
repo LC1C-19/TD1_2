@@ -13,6 +13,7 @@ public:
 	void Update(Vector2 playerPosition);
 	void Draw(const Camera& camera);
 	void TakeDamage(int damage);
+	bool IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize) const;
 
 private:
 	enum class State
@@ -33,6 +34,7 @@ private:
 	int nextAttack_ = 0;
 	Vector2 rootPosition_ = {};
 	Vector2 PlantPositions_[kPlantCount] = {};
+	Vector2 GetWindPosition(float speed, float angle) const;
 
 	void SummonPlants();
 	void MoveDash();
