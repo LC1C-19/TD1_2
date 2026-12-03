@@ -169,7 +169,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
 				);
-			camera.Update(player.GetPosition());
 
 				// ボスマップの中央下へ配置
 				player.SetPosition({
@@ -201,6 +200,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				break;
 
 			}
+
+			camera.Update(player.GetPosition());
+
+
 			player.Debug();
 			map.Debug(camera);
 			player.Draw(camera);
