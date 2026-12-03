@@ -70,6 +70,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	Title title;
 	title.Initialize();
 
+	QTEMode selectedMode = QTE_BEGINNER;
+
 	int currentSceen = TITLE;
 
 	bool wasTouchigBarrier = false;
@@ -120,7 +122,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 			else*/ if (title.isStart())
 			{
+				selectedMode = title.GetMode();
 				player.Initialize();
+				qte.Reset();
 				camera.Initialize(
 					static_cast<float>(map.GetWidth()),
 					static_cast<float>(map.GetHeight())
@@ -161,7 +165,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 			if (playerTileX >= kMapWidth - 4 &&
-				playerTileY <= 4) {
+				playerTileY <= 4) 
+			{
 				camera.Initialize(
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
@@ -408,7 +413,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 				if (wasBarrierActive && !pink.IsBarrierActive())
 				{
-					qte.Start(QTE_BEGINNER);
+					qte.Start(selectedMode);
 				}
 			}
 
