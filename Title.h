@@ -16,6 +16,7 @@ public:
 	void Update(const InputManager& input);
 	void Draw()const;
 
+	bool isTutorial()const;
 	bool isStart()const;
 	bool isExit()const;
 

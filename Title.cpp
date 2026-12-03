@@ -70,3 +70,50 @@ void Title::Update(const InputManager& input)
 		}
 	}
 }
+
+void Title::Draw() const
+{
+	int cursorY = 0;
+
+	switch (selectMenu_)
+	{
+	case SELECT_TUTORIAL:
+		cursorY = 300;
+		break;
+
+	case SELECT_START:
+		cursorY = 350;
+		break;
+
+	case SELECT_EXIT:
+		cursorY = 400;
+		break;
+	}
+
+	Novice::DrawBox(
+		580, cursorY,
+		10, 10,
+		0.0f, WHITE, kFillModeSolid
+	);
+
+	Novice::ScreenPrintf(600, 150, "GAME TITLE");
+
+	Novice::ScreenPrintf(600, 300, "HOW TO PLAY");
+	Novice::ScreenPrintf(600, 350, "GAME START");
+	Novice::ScreenPrintf(600, 400, "EXIT");
+}
+
+bool Title::isTutorial()const
+{
+	return isTutorial_;
+}
+
+bool Title::isStart()const
+{
+	return isStart_;
+}
+
+bool Title::isExit()const
+{
+	return isExit_;
+}
