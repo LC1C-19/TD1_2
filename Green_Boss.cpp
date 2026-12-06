@@ -122,6 +122,20 @@ void Green::TakeDamage(int damage) {
 	}
 }
 
+bool Green::TryHitBody(
+	Vector2 attackCenter, Vector2 attackHalfSize, int damage
+) {
+	if (hp_ <= 0 || damage <= 0) {
+		return false;
+	}
+	if (!collision::IntersectsBoxEllipse(
+		attackCenter, attackHalfSize, GetPosition(), { 30.0f,30.0f })) {
+		return false;
+	}
+	TakeDamage(damage);
+	return true;
+}
+
 void Green::SummonPlants() {
 	const float kMargin = 48.0f;
 	const float kMapWidthPx = kBossMapWidth * kTileSize;

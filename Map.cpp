@@ -4,8 +4,7 @@
 
 void Map::Initialize()
 {
-	/*floorTexture_ = Novice::LoadTexture("./Resources/Images/floor.png");
-	wallTexture_ = Novice::LoadTexture("./Resources/Images/wall.png");*/
+	
 
 	for (int y = 0; y < kMapHeight; y++)
 	{
