@@ -24,19 +24,25 @@ private:
 		Tornado,
 		Dash,
 		RootWarning,
-		RootSpike
+		RootSpike,
+		VineWarning,
+		VineBind
 	};
 
-	static const int kMaxHp = 10;
+	static constexpr int kMaxHp = 10;
 	static const int kPlantCount = 3;
 
 	int hp_ = kMaxHp;
+	bool hasHealedAtHalf_ = false;
+	bool hasHealedAtQuarter_ = false;
 	bool hasSummonedPlant_ = false;
 	int nextAttack_ = 0;
+	Vector2 vinePosition_ = {};
 	Vector2 rootPosition_ = {};
 	Vector2 PlantPositions_[kPlantCount] = {};
 	Vector2 GetWindPosition(float speed, float angle) const;
 
+	void DrawVine(const Camera& camera)const;
 	void SummonPlants();
 	void MoveDash();
 	void DrawRoot(const Camera& camera)const;
