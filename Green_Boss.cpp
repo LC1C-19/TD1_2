@@ -81,6 +81,7 @@ void Green::Update(Vector2 playerPosition) {
 }
 
 void Green::Draw(const Camera& camera) {
+	DrawPlants(camera);
 	Boss::Draw(camera);
 	if (state_ == State::Hover) {
 		return;

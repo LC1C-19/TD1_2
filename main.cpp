@@ -384,7 +384,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				}
 
 				camera.Update(player.GetPosition());
-				map.DebugBoss(camera);
+				map.DrawPinkBoss(camera);
 				pink.Draw(camera);
 				player.Draw(camera);
 				qte.Draw();
@@ -427,7 +427,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					if (green.TryHitBody(
 						player.GetAttackPosition(), halfSize, player.GetAttackDamage()
 					)) {
-						player.SetAttackHit(;)
+						player.SetAttackHit();
 					}
 				}
 
