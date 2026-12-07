@@ -5,11 +5,16 @@
 #include <Novice.h>
 #include <cmath>
 #include <algorithm>
+#include <limits>
 
 namespace {
 	const int kHoverFrames = 120;
 	const int kWindFrames = 45;
-	const int kDashFrames = 36;
+	const float kDashMargin = 30.0f;
+	const float kDashAfterBounce = 252.0f;
+	const int kWindBladeDelayFrames = 8;
+	const float kWindBladeSideSpacing = 30.0f;
+	const int kWindBladeRadius = 20;
 	const float kDashSpeed = 14.0f;
 	const float kWindSpeed = 6.0f;
 	const float kWindSpread = 0.25f;
@@ -21,6 +26,8 @@ namespace {
 	const int kVineBindFrames = 30;
 	const int kVineRadiusX = 36;
 	const int kVineRadiusY = 24;
+	const int kWindBladeSpawnInterval = 4;
+	const int kWindBladeLifeFrames = 120;
 }
 
 Green::Green() {
@@ -54,8 +61,7 @@ void Green::Update(Vector2 playerPosition) {
 				timer_.Start(kTornadoFrames);
 				break;
 			case 2:
-				state_ = State::Dash;
-				timer_.Start(kDashFrames);
+				StartDash();
 				break;
 			case 3:
 				rootPosition_ = playerPosition;
@@ -68,7 +74,7 @@ void Green::Update(Vector2 playerPosition) {
 				timer_.Start(kVineWarningFrames);
 				break;
 			}
-			nextAttack_ = (nextAttack_ + 1) % 4;
+			nextAttack_ = (nextAttack_ + 1) % 5;
 			break;
 		}
 		case State::RootWarning:
@@ -76,26 +82,68 @@ void Green::Update(Vector2 playerPosition) {
 			timer_.Start(kRootSpikeFrames);
 			break;
 
-		case State::WindShot:
-		case State::Tornado:
 		case State::Dash:
-		case State::RootSpike:
+			state_ = State::WindBlade;
+			timer_.Start(kWindBladeDelayFrames + 1);
+			break;
 		case State::VineWarning:
 			state_ = State::VineBind;
 			timer_.Start(kVineBindFrames);
 			break;
+		case State::WindShot:
+		case State::Tornado:
+		case State::RootSpike:
 		case State::VineBind:
+		case State::WindBlade:
 			state_ = State::Hover;
 			timer_.Start(kHoverFrames);
 			break;
 		}
 	}
 	const bool isHovering = state_ == State::Hover;
-	Boss::Update(isHovering,isHovering);
+	Boss::Update(isHovering, isHovering);
+	UpdateWindBladeTrail();
 }
 
 void Green::Draw(const Camera& camera) {
 	DrawPlants(camera);
+	for (const WindBladeMark& mark : windBladeMarks_) {
+		if (mark.life.IsFinished()) {
+			continue;
+		}
+		const Vector2 center = mark.position;
+		const Vector2 side = mark.side;
+		const Vector2 forward = { side.y,-side.x };
+		const auto toScreen = [&](float along, float across) {
+			return camera.WorldToScreen({
+				center.x + forward.x * along + side.x * across,
+				center.y + forward.y * along + side.y * across
+				});
+			};
+
+		const auto drawTriangle = [](Vector2 a, Vector2 b, Vector2 c, unsigned int color) {
+			Novice::DrawTriangle(
+				static_cast<int>(a.x), static_cast<int>(a.y),
+				static_cast<int>(b.x), static_cast<int>(b.y),
+				static_cast<int>(c.x), static_cast<int>(c.y),
+				color, kFillModeSolid
+			);
+			};
+
+		const Vector2 root = toScreen(-16.0f, 0.0f);
+		for (int lane = -1; lane <= 1; ++lane) {
+			const float spread = static_cast<float>(lane);
+			const float tipAlong = lane == 0 ? 32.0f : 12.0f;
+			const float edgeAlong = lane == 0 ? 3.0f : -2.0f;
+			const Vector2 tip = toScreen(tipAlong, spread * 50.0f);
+			const Vector2 edgeA = toScreen(edgeAlong, spread * 26.0f - 8.0f);
+			const Vector2 edgeB = toScreen(edgeAlong, spread * 26.0f + 8.0f);
+
+			drawTriangle(root, edgeA, tip, 0xC8FFDDFF);
+			drawTriangle(root, tip, edgeB, 0x55DDAAFF);
+		}
+
+	}
 	Boss::Draw(camera);
 	if (state_ == State::Hover) {
 		return;
@@ -188,19 +236,120 @@ void Green::SummonPlants() {
 	hasSummonedPlant_ = true;
 }
 
-void Green::MoveDash() {
-	const float margin = 30.0f;
-	const float maxX = kBossMapWidth * kTileSize - margin;
-	const float maxY = kBossMapHeight * kTileSize - margin;
+void Green::StartDash() {
+	const float maxX = kBossMapWidth * kTileSize - kDashMargin;
+	const float maxY = kBossMapHeight * kTileSize - kDashMargin;
+	const auto distanceToEdge = [](float position, float direction, float max) {
+		if (std::abs(direction) < 0.0001f) {
+			return std::numeric_limits<float>::infinity();
+		}
+		const float edge = direction > 0.0f ? max : kDashMargin;
+		return (edge - position) / direction;
+		};
+	const Vector2 position = GetPosition();
+	dashPath_.start = {
+		std::clamp(position.x,kDashMargin,maxX),
+		std::clamp(position.y,kDashMargin,maxY)
+	};
+	dashPath_.direction = {
+		std::cos(windAngle_),std::sin(windAngle_)
+	};
+	const Vector2 direction = dashPath_.direction;
+	const float distanceX = distanceToEdge(dashPath_.start.x, direction.x, maxX);
+	const float distanceY = distanceToEdge(dashPath_.start.y, direction.y, maxY);
 
-	Vector2 position = GetPosition();
-	position.x = std::clamp(
-		position.x + std::cos(windAngle_) * kDashSpeed, margin, maxX
-	);
-	position.y = std::clamp(
-		position.y + std::sin(windAngle_) * kDashSpeed, margin, maxY
-	);
-	SetPosition(position);
+	dashPath_.distanceToWall = (std::min)(distanceX, distanceY);
+	dashPath_.reflectedDirection = {
+		distanceX <= distanceY ? -direction.x : direction.x,
+		distanceY <= distanceX ? -direction.y : direction.y
+	};
+	const Vector2 wall = {
+		dashPath_.start.x + direction.x * dashPath_.distanceToWall,
+		dashPath_.start.y + direction.y * dashPath_.distanceToWall
+	};
+
+	const Vector2 reflected = dashPath_.reflectedDirection;
+	const float nextWall = (std::min)(
+		distanceToEdge(wall.x, reflected.x, maxX),
+		distanceToEdge(wall.y, reflected.y, maxY)
+		);
+	dashPath_.totalDistance = dashPath_.distanceToWall
+		+ std::clamp(nextWall, 0.0f, kDashAfterBounce);
+
+	dashPath_.frames = (std::max)(
+		1, static_cast<int>(std::ceil(dashPath_.totalDistance / kDashSpeed))
+		);
+	state_ = State::Dash;
+	timer_.Start(dashPath_.frames);
+}
+Vector2 Green::GetDashPosition(float distance) const {
+	distance = std::clamp(distance, 0.0f, dashPath_.totalDistance);
+
+	const float beforeBounce = (std::min)(distance, dashPath_.distanceToWall);
+	const float afterBounce = distance - beforeBounce;
+
+	return {
+		dashPath_.start.x + dashPath_.direction.x * beforeBounce
+		+ dashPath_.reflectedDirection.x * afterBounce,
+		dashPath_.start.y + dashPath_.direction.y * beforeBounce
+		+ dashPath_.reflectedDirection.y * afterBounce
+	};
+}
+
+void Green::MoveDash() {
+	const float distance = (timer_.GetElapsed() + 1) * kDashSpeed;
+	SetPosition(GetDashPosition(distance));
+}
+
+void Green::UpdateWindBladeTrail() {
+	for (WindBladeMark& mark : windBladeMarks_) {
+		if (!mark.life.IsFinished()) {
+			mark.life.Update();
+		}
+	}
+	if (!IsWindBladeActive()) {
+		return;
+	}
+	const int bladeFrame = GetWindBladeFrame();
+	if (bladeFrame > dashPath_.frames) {
+		return;
+	}
+	//4フレームおきに置きに、軌跡の終点にも1枚置く
+	if (bladeFrame % kWindBladeSpawnInterval != 0 && bladeFrame != dashPath_.frames) {
+		return;
+	}
+	WindBladeMark& mark = windBladeMarks_[nextWindBladeMark_];
+	mark.position = GetWindBladePosition(0.0f);
+	const Vector2 sidePoint = GetWindBladePosition(1.0f);
+	mark.side = {
+		sidePoint.x - mark.position.x,
+		sidePoint.y - mark.position.y
+	};
+	mark.life.Start(kWindBladeLifeFrames);
+	nextWindBladeMark_ = (nextWindBladeMark_ + 1) % kMaxWindBladeMarks;
+}
+
+int Green::GetWindBladeFrame() const {
+	const int dashFrames = state_ == State::WindBlade ? dashPath_.frames : 0;
+	return dashFrames + timer_.GetElapsed() - kWindBladeDelayFrames;
+}
+
+bool Green::IsWindBladeActive() const {
+	return (state_ == State::Dash || state_ == State::WindBlade)
+		&& GetWindBladeFrame() >= 0;
+}
+
+Vector2 Green::GetWindBladePosition(float sideOffset) const {
+	const float distance = static_cast<float>(GetWindBladeFrame()) * kDashSpeed;
+	const Vector2 center = GetDashPosition(distance);
+	const Vector2 direction = distance < dashPath_.distanceToWall
+		? dashPath_.direction
+		: dashPath_.reflectedDirection;
+
+	return {
+		center.x - direction.y * sideOffset,
+		center.y + direction.x * sideOffset
+	};
 }
 
 Vector2 Green::GetWindPosition(float speed, float angle) const {
@@ -213,6 +362,24 @@ Vector2 Green::GetWindPosition(float speed, float angle) const {
 	};
 }
 bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
+	for (const WindBladeMark& mark : windBladeMarks_) {
+		if (mark.life.IsFinished()) {
+			continue;
+		}
+		for (int lane = -1;lane <= 1;++lane) {
+			const float offset = static_cast<float>(lane) * kWindBladeSideSpacing;
+			const Vector2 center = {
+		   mark.position.x + mark.side.x * offset,
+		   mark.position.y + mark.side.y * offset
+			};
+			if (collision::IntersectsBoxEllipse(
+				playerPosition, playerHalfSize, center,
+				{ kWindBladeRadius,kWindBladeRadius }
+			)) {
+				return true;
+			}
+		}
+	}
 	switch (state_) {
 	case State::WindShot:
 		for (int lane = -1;lane <= 1;++lane) {
@@ -236,12 +403,16 @@ bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
 		return collision::IntersectsBoxEllipse(
 			playerPosition, playerHalfSize, GetPosition(), { 30.0f,30.0f }
 		);
+	case State::WindBlade:
+		return false;
 	case State::RootSpike:
 		return collision::IntersectsBoxEllipse(
 			playerPosition, playerHalfSize, rootPosition_, { 42.0f,26.0f }
 		);
 	case State::Hover:
 	case State::RootWarning:
+		return false;
+	case State::VineWarning:
 		return false;
 	case State::VineBind:
 		return collision::IntersectsBoxEllipse(
