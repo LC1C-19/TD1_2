@@ -75,6 +75,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	Title title;
 	title.Initialize();
 
+	QTEMode selectedMode = QTE_BEGINNER;
+
 	int currentSceen = TITLE;
 	BossType currentBoss = BossType::Test;
 
