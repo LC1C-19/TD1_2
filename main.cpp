@@ -315,7 +315,51 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 			case BossType::Pink:
 			{
-				Novice::ScreenPrintf(10, 10, "PINK");
+				player.Update(input, map);
+				pink.Update(player.GetPosition());
+
+				Vector2 playerSize = player.GetSize();
+
+				Vector2 playerHalfSize = {
+					playerSize.x / 2.0f,
+					playerSize.y / 2.0f
+				};
+
+
+				//プレイヤとボスの当たり判定//
+				//弾の当たり判定
+				if (pink.CheckBulletHit(
+					player.GetPosition(),
+					playerSize))
+				{
+					player.TakeDamage(1);
+				}
+				//マグマの当たり判定
+				if (pink.IsMagmaHit(
+					player.GetPosition(),
+					playerHalfSize))
+				{
+					player.TakeDamage(1);
+				}
+				//フレイムの当たり判定
+				if (pink.IsFlameHit(
+					player.GetPosition(),
+					playerHalfSize
+				)) 
+				{
+					player.TakeDamage(1);
+				}
+
+				//ビームの当たり判定
+				if (pink.IsBeamHit(
+					player.GetPosition(),
+					playerHalfSize
+				))
+				{
+					player.TakeDamage(1);
+				}
+
+				bool wasBarrierActive = pink.IsBarrierActive();
 
 				if (qte.IsPlaying())
 				{
@@ -378,34 +422,22 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				break;
 			}
 
-			case BossType::Blue:
-			{
-				Novice::ScreenPrintf(10, 10, "blue boss");
-				player.Update(input, map);
-				player.ClampToArea(
-					static_cast<float>(Map::GetBossWidth()),
-					static_cast<float>(Map::GetBossHeight())
-				);
-				camera.Update(player.GetPosition());
-				blue_boss.Update();
+			player.ClampToArea(
 
-				map.DebugBoss(camera);
-				blue_boss.Draw();
-				player.Draw(camera);
-				break;
-			}
+				static_cast<float>(kBossMapWidth * kTileSize),
+				static_cast<float>(kBossMapHeight * kTileSize)
+			);
 
-			case BossType::Green:
-			{
-				Novice::ScreenPrintf(10, 10, "Green_Boss");
-				player.Update(input, map);
-				player.ClampToArea(
-					static_cast<float>(Map::GetBossWidth()),
-					static_cast<float>(Map::GetBossHeight())
-				);
-				const Vector2 playerPosition = player.GetPosition();
-				camera.Update(playerPosition);
-				green.Update(playerPosition);
+			camera.Update(player.GetPosition());
+
+			//描画処理
+			map.DebugBoss(camera);
+			pink.Draw(camera);
+			player.Draw(camera);
+			qte.Draw();
+
+			Novice::ScreenPrintf(10, 10, "PINK");
+
 
 				if (player.IsAttackActive() && !player.HasAttackHit()) {
 					const Vector2 size = player.GetAttackSize();
