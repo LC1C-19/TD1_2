@@ -1,6 +1,7 @@
 ﻿#include "Boss.h"
 #include "Camera.h"
-#include "PINK.h"
+#include "Collision.h"
+
 #include <Novice.h>
 #include <cmath>
 #include <cstdlib>
@@ -27,6 +28,10 @@ Boss::Boss() {
 	};
 	radius_ = 30.0f;
 
+	moveTarget_ = GetPosition();
+	moveSpeed_ = 1.5f;
+	moveTimer_ = 0;
+
 	warpTimer_.Start(randomFrame(5, 9));
 	attackTimer_.Start(randomFrame(4, 7));
 
@@ -37,21 +42,36 @@ Boss::Boss() {
 		bullets_[i].isActive = false;
 	}
 }
-void Boss::Update(bool canUseCommonAttack) {
+void Boss::Update(bool canUseCommonAttack, bool canWalk) {
+	warpArrivalTimer_.Update();
 
-	//Hover中だけワープと全方位弾を更新
+	bool warpedThisFrame = false;
 	if (canUseCommonAttack) {
 		warpTimer_.Update();
-		if (warpTimer_ .IsFinished()) {
+		isWarpWarning_ = warpTimer_.GetRemaining() <= kWarpWanringFrames;
+
+		if (warpTimer_.IsFinished()) {
 			Warp();
 			warpTimer_.Start(randomFrame(5, 9));
+			warpArrivalTimer_.Start(kWarpArrivalFrames);
+			isWarpWarning_ = false;
+			warpedThisFrame = true;
 		}
-
-		attackTimer_.Update();
-		if (attackTimer_.IsFinished()) {
-			FireRadialBullets();
-			attackTimer_.Start(randomFrame(4, 7));
+		if (!isWarpWarning_ && !warpedThisFrame) {
+			attackTimer_.Update();
+			if (attackTimer_.IsFinished()) {
+				FireRadialBullets();
+				attackTimer_.Start(randomFrame(4, 7));
+			}
 		}
+	} else if (isWarpWarning_) {
+		//特殊攻撃が始まったら、次の待機時に予告を最初から出す
+		warpTimer_.Start(kWarpWanringFrames + 1);
+		isWarpWarning_ = false;
+	}
+	if (canWalk && !isWarpWarning_ && !warpedThisFrame && 
+		warpArrivalTimer_.IsFinished()) {
+		UpdateMovement();
 	}
 
 	//発射済みの弾は、特殊攻撃中でも移動させる
@@ -72,6 +92,20 @@ void Boss::Update(bool canUseCommonAttack) {
 			bullets_[i].isActive = false;
 		}
 	}
+}
+
+bool Boss::IsRadialBulletHit(Vector2 playerPosition, Vector2 playerHalfSize) const {
+	for (const auto& bullet : bullets_) {
+		if (!bullet.isActive) {
+			continue;
+		}
+		if (collision::IntersectsBoxEllipse(
+			playerPosition, playerHalfSize,
+			bullet.position, { bullet.radius,bullet.radius })) {
+			return true;
+		}
+	}
+	return false;
 }
 
 void Boss::Warp() {
@@ -122,16 +156,65 @@ void Boss::SetPosition(Vector2 position) {
 	position_ = position;
 }
 
+void Boss::UpdateMovement()
+{
+
+	moveTimer_--;
+
+	Vector2 position = GetPosition();
+
+	Vector2 difference = {
+		moveTarget_.x - position.x,
+		moveTarget_.y - position.y
+	};
+
+	float distance = std::sqrt(
+		difference.x * difference.x +
+		difference.y * difference.y
+	);
+
+	// 目的地へ到着、または移動時間切れ
+	if (distance <= moveSpeed_ ||
+		moveTimer_ <= 0)
+	{
+		SelectMoveTarget();
+		return;
+	}
+
+	Vector2 velocity = {
+		difference.x / distance * moveSpeed_,
+		difference.y / distance * moveSpeed_
+	};
+
+	position.x += velocity.x;
+	position.y += velocity.y;
+
+	SetPosition(position);
+}
+
 void Boss::Draw(const Camera& camera)
 {
 	Vector2 bossScreenPosition =
 		camera.WorldToScreen(position_);
 
+	const float kSmallScale = 0.3f;
+	float scale = 1.0f;
+
+	if (isWarpWarning_) {
+		const float t = static_cast<float>(warpTimer_.GetRemaining())
+			/ kWarpWanringFrames;
+		scale = kSmallScale + (1.0f - kSmallScale) * t;
+	} else if (!warpArrivalTimer_.IsFinished()) {
+		const float t = static_cast<float>(warpArrivalTimer_.GetElapsed())
+			/ kWarpArrivalFrames;
+		scale = kSmallScale + (1.0f - kSmallScale) * t;
+	}
+	const int drawRadius = static_cast<int>(radius_ * scale);
+
 	Novice::DrawEllipse(
 		static_cast<int>(bossScreenPosition.x),
 		static_cast<int>(bossScreenPosition.y),
-		static_cast<int>(radius_),
-		static_cast<int>(radius_),
+		drawRadius,drawRadius,
 		0.0f,
 		RED,
 		kFillModeSolid
@@ -158,4 +241,117 @@ void Boss::Draw(const Camera& camera)
 			kFillModeSolid
 		);
 	}
+}
+
+bool Boss::CheckBulletHit(
+	Vector2 playerPosition,
+	Vector2 playerSize)
+{
+
+	// プレイヤーの矩形の範囲を求める
+	float left = playerPosition.x - playerSize.x / 2.0f;
+	float right = playerPosition.x + playerSize.x / 2.0f;
+	float top = playerPosition.y - playerSize.y / 2.0f;
+	float bottom = playerPosition.y + playerSize.y / 2.0f;
+
+	for (int i = 0; i < kMaxBullets; i++)
+	{
+		// 使用されていない弾は無視
+		if (!bullets_[i].isActive)
+		{
+			continue;
+		}
+
+		// 弾の中心に最も近い座標を求める
+		Vector2 closestPosition = bullets_[i].position;
+		if (closestPosition.x < left)
+		{
+			closestPosition.x = left;
+		}
+		else if (closestPosition.x > right)
+		{
+			closestPosition.x = right;
+		}
+
+		if (closestPosition.y < top)
+		{
+			closestPosition.y = top;
+		}
+		else if (closestPosition.y > bottom)
+		{
+			closestPosition.y = bottom;
+		}
+
+		// 弾と最も近い座標の距離を求める
+		Vector2 diff = {};
+
+		diff.x = bullets_[i].position.x - closestPosition.x;
+		diff.y = bullets_[i].position.y - closestPosition.y;
+		float distanceSquared =
+			diff.x * diff.x + diff.y * diff.y;
+
+		// 当たっていたら弾を消してtrueを返す
+		if (distanceSquared <= bullets_[i].radius * bullets_[i].radius)
+		{
+			bullets_[i].isActive = false;
+			return true;
+		}
+	}
+
+	return false;
+}
+void Boss::SelectMoveTarget()
+{
+	const int margin = 100;
+	const int mapWidth = kBossMapWidth * kTileSize;
+	const int mapHeight = kBossMapHeight * kTileSize;
+
+	moveTarget_.x = static_cast<float>(
+		margin + rand() % (mapWidth - margin * 2)
+	);
+
+	moveTarget_.y = static_cast<float>(
+		margin + rand() % (mapHeight - margin * 2)
+	);
+
+	moveTimer_ = randomFrame(2, 4);
+}
+
+float Boss::TurnToward(
+	float currentAngle,
+	Vector2 origin,
+	Vector2 target,
+	float maxTurn)
+{
+	// 目標への角度を計算
+	float targetAngle = std::atan2(
+		target.y - origin.y,
+		target.x - origin.x
+	);
+
+	// 現在の角度との差
+	float difference = targetAngle - currentAngle;
+
+	// 最短方向に回転するように補正
+	while (difference > kPi)
+	{
+		difference -= 2.0f * kPi;
+	}
+
+	while (difference < -kPi)
+	{
+		difference += 2.0f * kPi;
+	}
+
+	// 1フレームの回転量を制限
+	if (difference > maxTurn)
+	{
+		difference = maxTurn;
+	}
+	else if (difference < -maxTurn)
+	{
+		difference = -maxTurn;
+	}
+
+	return currentAngle + difference;
 }
