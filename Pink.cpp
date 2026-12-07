@@ -79,16 +79,6 @@ void Pink::ChangeState(State nextState) {
 	}
 }
 
-void Pink::ActivateBarrier() {
-	if (barrier_.isActive) {
-		return;
-	}
-
-	barrier_.hp = 3;
-	barrier_.isActive = true;
-	barrier_.animationTimer = 0;
-}
-
 bool Pink::IsBarrierActive() const {
 	return barrier_.isActive;
 }
@@ -119,8 +109,23 @@ void Pink::UpdateState(Vector2 playerPosition) {
 	switch (state_.current) {
 	case State::Hover:
 		if (state_.timer >= 90) {
-			const int attackCount = barrier_.isActive ? 4 : 5;
-			int attackNumber = rand() % attackCount;
+			if (!barrier_.hasActivated && std::rand() % 10 == 0) {
+				ActivateBarrier();
+				state_.timer = 0;
+				break;
+			}
+			const Vector2 bossPosition = GetPosition();
+			const float dx = playerPosition.x - bossPosition.x;
+			const float dy = playerPosition.y - bossPosition.y;
+			const bool isNear = dx * dx + dy * dy <= kFlameRange * kFlameRange;
+
+			const int nearAttacks[] = { 3,2 };
+			const int farAttacks[] = { 1,4 };
+			const int roll = std::rand() % 100;
+
+			const bool chooseNearAttack = roll < 80 ? isNear : !isNear;
+			const int* attacks = chooseNearAttack ? nearAttacks : farAttacks;
+			const int attackNumber = roll < 20 ? 0 : attacks[roll % 2];
 			switch (attackNumber)
 			{
 			case 0:
@@ -132,7 +137,7 @@ void Pink::UpdateState(Vector2 playerPosition) {
 				break;
 			case 2:
 			{
-				const Vector2 bossPosition = GetPosition();
+
 				flameAngle_ = std::atan2(
 					playerPosition.y - bossPosition.y,
 					playerPosition.x - bossPosition.x
@@ -147,10 +152,6 @@ void Pink::UpdateState(Vector2 playerPosition) {
 			case 4:
 				StartLiftObjects();
 				ChangeState(State::LiftObjects);
-				break;
-			case 5:
-				ActivateBarrier();
-				state_.timer = 0;
 				break;
 			}
 		}
@@ -509,7 +510,7 @@ void Pink::ActivateBarrier() {
 	}
 }
 Vector2 Pink::GetBarrierObjectPosition(int index)const {
-	constexpr float inset = 1280.0f;
+	constexpr float inset = 2.0f * kTileSize;
 	constexpr float width = kBossMapWidth * kTileSize;
 	constexpr float height = kBossMapHeight * kTileSize;
 
@@ -532,7 +533,7 @@ bool Pink::TryBreakBarrierObject(
 			attackCenter, attackHalfSize, GetBarrierObjectPosition(i),
 			{ kBarrierObjectRadius,kBarrierObjectRadius }
 		)) {
-			barrier_.objectAlive[i] = true;
+			barrier_.objectAlive[i] = false;
 			if (--barrier_.hp == 0) {
 				ChangeState(State::Stunned);
 			}

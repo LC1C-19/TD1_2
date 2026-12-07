@@ -9,7 +9,7 @@
 namespace {
 	const int kHoverFrames = 120;
 	const int kWindFrames = 45;
-	const int kDashFrames = 18;
+	const int kDashFrames = 36;
 	const float kDashSpeed = 14.0f;
 	const float kWindSpeed = 6.0f;
 	const float kWindSpread = 0.25f;
@@ -17,6 +17,10 @@ namespace {
 	const float kTornadoSpeed = 3.0f;
 	const int kRootWarningFrames = 36;
 	const int kRootSpikeFrames = 24;
+	const int kVineWarningFrames = 36;
+	const int kVineBindFrames = 30;
+	const int kVineRadiusX = 36;
+	const int kVineRadiusY = 24;
 }
 
 Green::Green() {
@@ -58,6 +62,11 @@ void Green::Update(Vector2 playerPosition) {
 				state_ = State::RootWarning;
 				timer_.Start(kRootWarningFrames);
 				break;
+			case 4:
+				vinePosition_ = playerPosition;
+				state_ = State::VineWarning;
+				timer_.Start(kVineWarningFrames);
+				break;
 			}
 			nextAttack_ = (nextAttack_ + 1) % 4;
 			break;
@@ -71,6 +80,11 @@ void Green::Update(Vector2 playerPosition) {
 		case State::Tornado:
 		case State::Dash:
 		case State::RootSpike:
+		case State::VineWarning:
+			state_ = State::VineBind;
+			timer_.Start(kVineBindFrames);
+			break;
+		case State::VineBind:
 			state_ = State::Hover;
 			timer_.Start(kHoverFrames);
 			break;
@@ -92,6 +106,10 @@ void Green::Draw(const Camera& camera) {
 	}
 	if (state_ == State::RootWarning || state_ == State::RootSpike) {
 		DrawRoot(camera);
+		return;
+	}
+	if (state_ == State::VineWarning || state_ == State::VineBind) {
+		DrawVine(camera);
 		return;
 	}
 	if (state_ != State::WindShot) {
@@ -121,6 +139,20 @@ void Green::TakeDamage(int damage) {
 	if (hp_ > 0 && hp_ <= kMaxHp / 2 && !hasSummonedPlant_) {
 		SummonPlants();
 	}
+	if (hp_ <= 0) {
+		return;
+	}
+	const int kHealAmount = 2;
+	int healAmount = 0;
+	if (!hasHealedAtHalf_ && hp_ <= kMaxHp / 2) {
+		hasHealedAtHalf_ = true;
+		healAmount += kHealAmount;
+	}
+	if (!hasHealedAtQuarter_ && hp_ <= kMaxHp / 4) {
+		hasHealedAtQuarter_ = true;
+		healAmount += kHealAmount;
+	}
+	hp_ = (std::min)(hp_ + healAmount, kMaxHp);
 }
 
 bool Green::TryHitBody(
@@ -211,6 +243,11 @@ bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
 	case State::Hover:
 	case State::RootWarning:
 		return false;
+	case State::VineBind:
+		return collision::IntersectsBoxEllipse(
+			playerPosition, playerHalfSize, vinePosition_,
+			{ kVineRadiusX,kVineRadiusY }
+		);
 	}
 	return false;
 }
@@ -276,5 +313,19 @@ void Green::DrawRoot(const Camera& camera) const {
 			x + root * 22, y - rootHeight / 2,
 			9, rootHeight / 2, 0.0f, 0x79BF42FF, kFillModeSolid
 		);
+	}
+}
+void Green::DrawVine(const Camera& camera)const {
+	const Vector2 screen = camera.WorldToScreen(vinePosition_);
+	const int x = static_cast<int>(screen.x);
+	const int y = static_cast<int>(screen.y);
+
+	Novice::DrawEllipse(
+		x, y, kVineRadiusX, kVineRadiusY,
+		0.0f, 0x99EE55FF, kFillModeWireFrame
+	);
+	if (state_ == State::VineBind) {
+		Novice::DrawEllipse(x, y, 30, 7, 0.7f, 0x44BB44FF, kFillModeSolid);
+		Novice::DrawEllipse(x, y, 30, 7, -0.7f, 0x66DD44DD, kFillModeSolid);
 	}
 }
