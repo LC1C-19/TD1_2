@@ -1,16 +1,13 @@
 ﻿#include "Boss.h"
 #include "Camera.h"
-#include "PINK.h"
-#include "Green_Boss.h"
 #include "Collision.h"
 
 #include <Novice.h>
 #include <cmath>
-#include <algorithm>
 #include <cstdlib>
 
 namespace {
-	const float kPi = 3.14f;
+	const float kPi = 3.14159265f;
 
 	int randomFrame(int minSecond, int maxSecond) {
 		int minFrame = minSecond * 60;
@@ -115,6 +112,8 @@ void Boss::Warp() {
 	//画面端に寄りすぎない範囲へランダムワープ
 	position_.x = static_cast<float>(100 + rand() % 1080);
 	position_.y = static_cast<float>(80 + rand() % 300);
+
+	SelectMoveTarget();
 }
 
 void Boss::FireRadialBullets() {

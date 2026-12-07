@@ -127,9 +127,7 @@ void Pink::UpdateState(Vector2 playerPosition) {
 			const bool chooseNearAttack = std::rand() % 100 < 80 ? isNear : !isNear;
 			const int* attacks = chooseNearAttack ? nearAttacks : farAttacks;
 			const int attackNumber = roll < 20 ? 0 : attacks[std::rand() % 2];
-			const bool chooseNearAttack = roll < 80 ? isNear : !isNear;
-			const int* attacks = chooseNearAttack ? nearAttacks : farAttacks;
-			const int attackNumber = roll < 20 ? 0 : attacks[roll % 2];
+
 			switch (attackNumber)
 			{
 			case 0:
@@ -666,8 +664,8 @@ void Pink::UpdateMagma() {
 			}
 
 		}
-		else {
-		} else {
+		else 
+		{
 			magma_[i].remainTimer.Update();
 			if (magma_[i].remainTimer.IsFinished()) {
 				magma_[i].IsActive = false;
