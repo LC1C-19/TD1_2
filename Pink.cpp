@@ -5,7 +5,6 @@
 #include "Collision.h"
 
 #include <Novice.h>
-#include <algorithm>
 #include <cstdlib>
 #include <cmath>
 
@@ -99,7 +98,8 @@ void Pink::PrepareBeam(Vector2 playerPosition) {
 	if (length > 0.001f) {
 		beam_.direction.x = differnce.x / length;
 		beam_.direction.y = differnce.y / length;
-	} else {
+	}
+	else {
 		beam_.direction = { 0.0f,1.0f };
 	}
 }
@@ -123,9 +123,10 @@ void Pink::UpdateState(Vector2 playerPosition) {
 			const int farAttacks[] = { 1,4 };
 			const int roll = std::rand() % 100;
 
-			const bool chooseNearAttack = roll < 80 ? isNear : !isNear;
+			// マグマ以外では、距離に合った攻撃を80%で選ぶ
+			const bool chooseNearAttack = std::rand() % 100 < 80 ? isNear : !isNear;
 			const int* attacks = chooseNearAttack ? nearAttacks : farAttacks;
-			const int attackNumber = roll < 20 ? 0 : attacks[roll % 2];
+			const int attackNumber = roll < 20 ? 0 : attacks[std::rand() % 2];
 			switch (attackNumber)
 			{
 			case 0:
@@ -160,7 +161,7 @@ void Pink::UpdateState(Vector2 playerPosition) {
 	case State::Magma:
 		if (state_.timer == 1)
 		{
-			// 5発を同時発射
+			// 最大15発を同時発射
 			SpawnMagma();
 		}
 
@@ -251,7 +252,6 @@ void Pink::UpdateState(Vector2 playerPosition) {
 void Pink::DrawAttack(const Camera& camera) {
 	//cameraは攻撃エフェクトをworld座標から
 	//Screen座標へ変換するときに使用する
-	(void)camera;
 
 	switch (state_.current) {
 	case State::Hover:
@@ -356,6 +356,7 @@ void Pink::DrawAttack(const Camera& camera) {
 		break;
 	case State::LiftObjects:
 		Novice::ScreenPrintf(10, 80, "Boss State : LiftObjects");
+		DrawFloatingObjects(camera);
 		break;
 	case State::ThrowObjects:
 		Novice::ScreenPrintf(10, 80, "Boss State : ThrowObjects");
@@ -413,6 +414,19 @@ void Pink::DrawBarrier(const Camera& camera) {
 			0.0f,
 			0xFF66FFFF,
 			kFillModeWireFrame
+		);
+	}
+
+	// 生きているバリアオブジェクトを当たり判定と同じ位置・半径で描画
+	for (int i = 0; i < kBarrierObjectCount; ++i) {
+		if (!barrier_.objectAlive[i]) {
+			continue;
+		}
+		const Vector2 screen = camera.WorldToScreen(GetBarrierObjectPosition(i));
+		const int radius = static_cast<int>(kBarrierObjectRadius);
+		Novice::DrawEllipse(
+			static_cast<int>(screen.x), static_cast<int>(screen.y),
+			radius, radius, 0.0f, 0xFF66FFFF, kFillModeSolid
 		);
 	}
 
@@ -648,7 +662,8 @@ void Pink::UpdateMagma() {
 				magma.Islanded = true;
 			}
 
-		} else {
+		}
+		else {
 			magma_[i].remainTimer.Update();
 			if (magma_[i].remainTimer.IsFinished()) {
 				magma_[i].IsActive = false;
@@ -695,7 +710,8 @@ void Pink::DrawMagma(const Camera& camera) {
 				0xFFFF00FF,
 				kFillModeSolid
 			);
-		} else {
+		}
+		else {
 			// 着弾後のマグマ
 			int pulse =
 				magma_[i].remainTimer.GetRemaining() % 20;

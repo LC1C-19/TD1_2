@@ -21,12 +21,18 @@ public:
 	void Update(bool canUseCommonAttack=true, bool canWalk=true);
 	void Draw(const Camera& camera);
 	bool IsRadialBulletHit(Vector2 playerPosition, Vector2 playerHalfSize) const;
+	bool CheckBulletHit(
+		Vector2 playerPosition,
+		Vector2 playerSize);
 
 protected:
 	void ClearBullets();
 	Vector2 GetPosition() const;
 	static float TurnToward(
-		float currentAngle, Vector2 origin, Vector2 target, float maxTurn
+	float currentAngle,
+	Vector2 origin,
+	Vector2 target,
+	float maxTurn
 	);
 	void SetPosition(Vector2 positoin);
 
@@ -36,12 +42,8 @@ private:
 
 	void UpdateMovement();
 	void SelectMoveTarget();
-<<<<<<< Updated upstream
-=======
-	bool CheckBulletHit(
-	Vector2 playerPosition,
-	Vector2 playerSize);
->>>>>>> Stashed changes
+
+
 
 	Vector2 position_ = {
 		25.0f*kTileSize,

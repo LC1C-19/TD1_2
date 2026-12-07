@@ -1,12 +1,9 @@
 ﻿#include "Boss.h"
 #include "Camera.h"
-#include "PINK.h"
-#include "Green_Boss.h"
 #include "Collision.h"
 
 #include <Novice.h>
 #include <cmath>
-#include <algorithm>
 #include <cstdlib>
 
 namespace {
@@ -302,4 +299,59 @@ bool Boss::CheckBulletHit(
 	}
 
 	return false;
+}
+void Boss::SelectMoveTarget()
+{
+	const int margin = 100;
+	const int mapWidth = kBossMapWidth * kTileSize;
+	const int mapHeight = kBossMapHeight * kTileSize;
+
+	moveTarget_.x = static_cast<float>(
+		margin + rand() % (mapWidth - margin * 2)
+	);
+
+	moveTarget_.y = static_cast<float>(
+		margin + rand() % (mapHeight - margin * 2)
+	);
+
+	moveTimer_ = randomFrame(2, 4);
+}
+
+float Boss::TurnToward(
+	float currentAngle,
+	Vector2 origin,
+	Vector2 target,
+	float maxTurn)
+{
+	// 目標への角度を計算
+	float targetAngle = std::atan2(
+		target.y - origin.y,
+		target.x - origin.x
+	);
+
+	// 現在の角度との差
+	float difference = targetAngle - currentAngle;
+
+	// 最短方向に回転するように補正
+	while (difference > kPi)
+	{
+		difference -= 2.0f * kPi;
+	}
+
+	while (difference < -kPi)
+	{
+		difference += 2.0f * kPi;
+	}
+
+	// 1フレームの回転量を制限
+	if (difference > maxTurn)
+	{
+		difference = maxTurn;
+	}
+	else if (difference < -maxTurn)
+	{
+		difference = -maxTurn;
+	}
+
+	return currentAngle + difference;
 }
