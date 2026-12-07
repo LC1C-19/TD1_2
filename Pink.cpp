@@ -416,6 +416,23 @@ void Pink::DrawBarrier(const Camera& camera) {
 		);
 	}
 
+	for (int i = 0;i < kBarrierObjectCount;++i) {
+		if (!barrier_.objectAlive[i]) {
+			continue;
+		}
+		const Vector2 screen =
+			camera.WorldToScreen(GetBarrierObjectPosition(i));
+
+		Novice::DrawEllipse(
+			static_cast<int>(screen.x),
+			static_cast<int>(screen.y),
+			kBarrierObjectRadius,
+			kBarrierObjectRadius,
+			0.0f, 0xFF66FFFF,
+			kFillModeSolid
+		);
+	}
+
 	Novice::ScreenPrintf(
 		10,
 		100,
