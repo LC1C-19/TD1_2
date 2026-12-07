@@ -128,9 +128,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 			else*/ if (title.isStart())
 			{
-				selectedMode = title.GetMode();
 				player.Initialize();
-				qte.Reset();
 				camera.Initialize(
 					static_cast<float>(map.GetWidth()),
 					static_cast<float>(map.GetHeight())
@@ -173,8 +171,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 			if (playerTileX >= kMapWidth - 4 &&
-				playerTileY <= 4) 
-			{
+				playerTileY <= 4) {
 				camera.Initialize(
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
@@ -315,6 +312,228 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 			case BossType::Pink:
 			{
+				// QTE中
+				if (qte.IsPlaying())
+				{
+					qte.Update(input);
+
+					if (qte.IsSuccess() || qte.IsFailed())
+					{
+						// TODO：QTEのダメージをボスに与える
+
+						qte.Reset();
+					}
+				}
+				// 通常戦闘中
+				else
+				{
+					// プレイヤー更新
+					player.Update(input, map);
+
+					// 移動範囲の制限
+					player.ClampToArea(
+						static_cast<float>(Map::GetBossWidth()),
+						static_cast<float>(Map::GetBossHeight())
+					);
+
+					// プレイヤーの情報を取得
+					const Vector2 playerPosition = player.GetPosition();
+					const Vector2 playerSize = player.GetSize();
+
+					const Vector2 playerHalfSize = {
+						playerSize.x / 2.0f,
+						playerSize.y / 2.0f
+					};
+
+					// ボス更新
+					pink.Update(playerPosition);
+
+					//==============================
+					// ボスからプレイヤーへの攻撃判定
+					//==============================
+
+					// 共通弾
+					if (pink.CheckBulletHit(
+						playerPosition,
+						playerSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// マグマ
+					if (pink.IsMagmaHit(
+						playerPosition,
+						playerHalfSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// 火炎放射
+					if (pink.IsFlameHit(
+						playerPosition,
+						playerHalfSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// ビーム
+					if (pink.IsBeamHit(
+						playerPosition,
+						playerHalfSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// 攻撃前のバリア状態を保存
+					const bool wasBarrierActive =
+						pink.IsBarrierActive();
+
+					//==============================
+					// プレイヤーからボスへの攻撃判定
+					//==============================
+
+					// A攻撃
+					if (player.IsAttackActive() &&
+						!player.HasAttackHit())
+					{
+						const Vector2 size =
+							player.GetAttackSize();
+
+						const Vector2 halfSize = {
+							size.x / 2.0f,
+							size.y / 2.0f
+						};
+
+						if (pink.TryBreakBarrierObject(
+							player.GetAttackPosition(),
+							halfSize))
+						{
+							player.SetAttackHit();
+						}
+					}
+
+					// B攻撃
+					for (int i = 0; i < player.GetMaxBullets(); i++)
+					{
+						if (!player.IsBulletActive(i))
+						{
+							continue;
+						}
+
+						const float radius =
+							player.GetBulletRadius(i);
+
+						if (pink.TryBreakBarrierObject(
+							player.GetBulletPosition(i),
+							{ radius, radius }))
+						{
+							player.DeactivateBullet(i);
+						}
+					}
+
+					// バリアが破壊されたらQTE開始
+					if (wasBarrierActive &&
+						!pink.IsBarrierActive())
+					{
+						qte.Start(selectedMode);
+					}
+				}
+
+				// カメラ更新
+				camera.Update(player.GetPosition());
+
+				// 描画処理
+				map.DrawPinkBoss(camera);
+				pink.Draw(camera);
+				player.Draw(camera);
+				qte.Draw();
+
+				// デバッグ表示
+				Novice::ScreenPrintf(10, 10, "PINK");
+				Novice::ScreenPrintf(
+					10, 120, "HP : %d", player.GetHp()
+				);
+
+				break;
+			}
+
+			case BossType::Green:
+			{
+				// プレイヤー更新
+				player.Update(input, map);
+
+				// 移動範囲の制限
+				player.ClampToArea(
+					static_cast<float>(Map::GetBossWidth()),
+					static_cast<float>(Map::GetBossHeight())
+				);
+
+				const Vector2 playerPosition = player.GetPosition();
+				const Vector2 playerSize = player.GetSize();
+				{
+					if (input.IsKeyTrigger(DIK_1) ||
+						input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_LEFT))
+					{
+						qte.Start(QTE_BEGINNER);
+						qteStarted = true;
+					} else if (input.IsKeyTrigger(DIK_2) ||
+						input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT))
+					{
+						qte.Start(QTE_ADVANCED);
+						qteStarted = true;
+					}
+				}
+
+				// QTE更新
+				if (qte.IsPlaying() && !qteStarted)
+				{
+					qte.Update(input);
+				}
+
+				// プレイヤー更新
+				if (!qte.IsPlaying())
+				{
+					player.Update(input, map);
+				} else if (qte.GetMode() == QTE_BEGINNER)
+				{
+					player.UpdateMove(input, map);
+				}
+
+				// ボス専用フィールドから出ないようにする
+				player.ClampToArea(
+					static_cast<float>(kBossMapWidth * kTileSize),
+					static_cast<float>(kBossMapHeight * kTileSize)
+				);
+
+				// カメラ更新
+				camera.Update(player.GetPosition());
+
+				// ボス更新
+				boss.Update();
+
+				// 描画
+				map.DebugBoss(camera);
+				boss.Draw(camera);
+				player.Draw(camera);
+
+				// 操作説明
+				Novice::ScreenPrintf(
+					10, 200,
+					"DPAD LEFT : BEGINNER"
+				);
+
+				Novice::ScreenPrintf(
+					10, 220,
+					"DPAD RIGHT : ADVANCED"
+				);
+
+				// QTEは一番手前に描画
+				qte.Draw();
+
+				break;
+			}
+			case BossType::Pink:
+			{
 				player.Update(input, map);
 				pink.Update(player.GetPosition());
 
@@ -359,8 +578,49 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					player.TakeDamage(1);
 				}
 
-				bool wasBarrierActive = pink.IsBarrierActive();
+				const Vector2 playerHalfSize = {
+					playerSize.x / 2.0f,
+					playerSize.y / 2.0f
+				};
 
+				// ボス更新
+				green.Update(playerPosition);
+
+				// プレイヤーのA攻撃
+				if (player.IsAttackActive() &&
+					!player.HasAttackHit())
+				{
+					const Vector2 size = player.GetAttackSize();
+
+					const Vector2 halfSize = {
+						size.x / 2.0f,
+						size.y / 2.0f
+					};
+
+					if (green.TryHitBody(
+						player.GetAttackPosition(),
+						halfSize,
+						player.GetAttackDamage()))
+					{
+						player.SetAttackHit();
+					}
+				}
+
+				// Greenの固有攻撃判定
+				if (green.IsAttackHit(
+					playerPosition,
+					playerHalfSize))
+				{
+					Novice::ScreenPrintf(500, 100, "GREEN HIT");
+				}
+
+				// 共通弾の当たり判定
+				if (green.IsRadialBulletHit(
+					playerPosition,
+					playerHalfSize))
+				{
+					Novice::ScreenPrintf(500, 200, "RADIAL HIT");
+				}
 				if (qte.IsPlaying())
 				{
 					qte.Update(input);
@@ -422,22 +682,53 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				break;
 			}
 
-			player.ClampToArea(
+				// カメラ更新
+				camera.Update(playerPosition);
 
-				static_cast<float>(kBossMapWidth * kTileSize),
-				static_cast<float>(kBossMapHeight * kTileSize)
-			);
+				// 描画処理
+				map.DebugBoss(camera);
+				green.Draw(camera);
+				player.Draw(camera);
 
-			camera.Update(player.GetPosition());
+				Novice::ScreenPrintf(10, 10, "GREEN");
 
-			//描画処理
-			map.DebugBoss(camera);
-			pink.Draw(camera);
-			player.Draw(camera);
-			qte.Draw();
+				break;
+			}
 
-			Novice::ScreenPrintf(10, 10, "PINK");
+			case BossType::Blue:
+			{
+				// プレイヤー更新
+				player.Update(input, map);
 
+				// 移動範囲の制限
+				player.ClampToArea(
+					static_cast<float>(Map::GetBossWidth()),
+					static_cast<float>(Map::GetBossHeight())
+				);
+
+				// ボス更新
+				blue_boss.Update();
+
+				// カメラ更新
+				camera.Update(player.GetPosition());
+
+				// 描画処理
+				map.DebugBoss(camera);
+				blue_boss.Draw();
+				player.Draw(camera);
+
+				Novice::ScreenPrintf(10, 10, "BLUE");
+
+				break;
+			}
+
+			case BossType::Tutorial:
+			{
+				// TODO：チュートリアルの実装
+				break;
+			}
+
+			
 
 				if (player.IsAttackActive() && !player.HasAttackHit()) {
 					const Vector2 size = player.GetAttackSize();
