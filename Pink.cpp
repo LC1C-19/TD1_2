@@ -79,16 +79,6 @@ void Pink::ChangeState(State nextState) {
 	}
 }
 
-void Pink::ActivateBarrier() {
-	if (barrier_.isActive) {
-		return;
-	}
-
-	barrier_.hp = 3;
-	barrier_.isActive = true;
-	barrier_.animationTimer = 0;
-}
-
 bool Pink::IsBarrierActive() const {
 	return barrier_.isActive;
 }
@@ -509,7 +499,7 @@ void Pink::ActivateBarrier() {
 	}
 }
 Vector2 Pink::GetBarrierObjectPosition(int index)const {
-	constexpr float inset = 1280.0f;
+	constexpr float inset = 2.0f * kTileSize;
 	constexpr float width = kBossMapWidth * kTileSize;
 	constexpr float height = kBossMapHeight * kTileSize;
 
@@ -532,7 +522,7 @@ bool Pink::TryBreakBarrierObject(
 			attackCenter, attackHalfSize, GetBarrierObjectPosition(i),
 			{ kBarrierObjectRadius,kBarrierObjectRadius }
 		)) {
-			barrier_.objectAlive[i] = true;
+			barrier_.objectAlive[i] = false;
 			if (--barrier_.hp == 0) {
 				ChangeState(State::Stunned);
 			}

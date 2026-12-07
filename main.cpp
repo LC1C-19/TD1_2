@@ -347,38 +347,25 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					{
 						Novice::ScreenPrintf(500, 140, "Flame Hit");
 					}
-
 					const bool wasBarrierActive = pink.IsBarrierActive();
-
-					if (player.IsAttackActive() && !player.HasAttackHit())
-					{
+					if (player.IsAttackActive() && !player.HasAttackHit()) {
 						const Vector2 size = player.GetAttackSize();
-						const Vector2 halfSize = { size.x / 2.0f, size.y / 2.0f };
-
-						if (pink.IsBarrierHit(player.GetAttackPosition(), halfSize))
-						{
-							pink.DamageBarrier(1);
+						const Vector2 halfSize = { size.x * 0.5f,size.y * 0.5f };
+						if (pink.TryBreakBarrierObject(player.GetAttackPosition(), halfSize)) {
 							player.SetAttackHit();
 						}
 					}
 
-					for (int i = 0; i < player.GetMaxBullets(); ++i)
-					{
-						if (!player.IsBulletActive(i))
-						{
+					for (int i = 0;i < player.GetMaxBullets(); ++i) {
+						if (!player.IsBulletActive(i)) {
 							continue;
 						}
-
 						const float radius = player.GetBulletRadius(i);
-						if (pink.IsBarrierHit(player.GetBulletPosition(i), { radius, radius }))
-						{
-							pink.DamageBarrier(1);
+						if (pink.TryBreakBarrierObject(player.GetBulletPosition(i), { radius,radius })) {
 							player.DeactivateBullet(i);
 						}
 					}
-
-					if (wasBarrierActive && !pink.IsBarrierActive())
-					{
+					if (wasBarrierActive && !pink.IsBarrierActive()) {
 						qte.Start(selectedMode);
 					}
 				}
