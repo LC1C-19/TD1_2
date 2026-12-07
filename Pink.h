@@ -16,7 +16,7 @@ public:
 	bool IsBarrierHit(Vector2 attackCenter, Vector2 attackHalfSize) const;
 	bool IsBeamHit(
 		Vector2 playerPosition,
-		float playerRadius
+		Vector2 playerHalfSize
 	) const;
 	bool IsMagmaHit(
 		Vector2 playerPosition,

@@ -372,6 +372,46 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				player.Update(input, map);
 				pink.Update(player.GetPosition());
 
+				Vector2 playerSize = player.GetSize();
+
+				Vector2 playerHalfSize = {
+					playerSize.x / 2.0f,
+					playerSize.y / 2.0f
+				};
+
+
+				//プレイヤとボスの当たり判定//
+				//弾の当たり判定
+				if (pink.CheckBulletHit(
+					player.GetPosition(),
+					playerSize))
+				{
+					player.TakeDamage(1);
+				}
+				//マグマの当たり判定
+				if (pink.IsMagmaHit(
+					player.GetPosition(),
+					playerHalfSize))
+				{
+					player.TakeDamage(1);
+				}
+				//フレイムの当たり判定
+				if (pink.IsFlameHit(
+					player.GetPosition(),
+					playerHalfSize
+				)) 
+				{
+					player.TakeDamage(1);
+				}
+
+				//ビームの当たり判定
+				if (pink.IsBeamHit(
+					player.GetPosition(),
+					playerHalfSize
+				))
+				{
+					player.TakeDamage(1);
+				}
 
 				bool wasBarrierActive = pink.IsBarrierActive();
 
@@ -432,25 +472,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			qte.Draw();
 
 			Novice::ScreenPrintf(10, 10, "PINK");
-
-			if (pink.IsBeamHit(
-				player.GetPosition(),
-				24.0f)) {
-				Novice::ScreenPrintf(
-					500, 100, "Beam HIT"
-				);
-			}
-			if (pink.IsMagmaHit(player.GetPosition(), { 24.0f,24.0f })) {
-				Novice::ScreenPrintf(
-					500, 100, "Magma Hit"
-				);
-			}
-
-			if (pink.IsFlameHit(player.GetPosition(), { 24.0f,24.0f })) {
-				Novice::ScreenPrintf(
-					500, 100, "Flame Hit"
-				);
-			}
 
 
 			break;

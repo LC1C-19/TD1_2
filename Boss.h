@@ -20,6 +20,7 @@ public:
 	Boss();
 	void Update(bool canUseCommonAttack=true);
 	void Draw(const Camera& camera);
+	bool CheckBulletHit(Vector2 playerPosition, Vector2 playerSize);
 
 protected:
 	void ClearBullets();

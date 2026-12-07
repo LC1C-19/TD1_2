@@ -20,6 +20,8 @@ void Player::Initialize()
 	hasAttackHit_ = false;
 	attackSize = { 0.0f,0.0f };
 	attackPosition = { 0.0f,0.0f };
+	isInvincible_ = false;
+	invincibleTimer_.Reset();
 
 	for (int i = 0; i < kMaxBullets; i++)
 	{
@@ -73,7 +75,7 @@ void Player::Update(const InputManager& input, const Map& map)
 	}
 
 	UpdateBullets();
-
+	UpdateInvincible();
 
 }
 
@@ -177,22 +179,26 @@ void Player::Draw(const Camera& camera) const
 	float drawY = screenPosition.y - size_.y / 2.0f;
 
 	// プレイヤー描画
-	Novice::DrawBox(
+	if (invincibleTimer_.GetElapsed() % 10 < 5)
+	{
+		Novice::DrawBox(
 		static_cast<int>(drawX),
 		static_cast<int>(drawY),
 		static_cast<int>(size_.x),
 		static_cast<int>(size_.y),
 		0.0f, BLUE, kFillModeSolid
-	);
+		);
 
-	// 向き表示
-	Novice::DrawLine(
-		static_cast<int>(screenPosition.x),
-		static_cast<int>(screenPosition.y),
-		static_cast<int>(screenPosition.x + direction_.x * 40.0f),
-		static_cast<int>(screenPosition.y + direction_.y * 40.0f),
-		WHITE
-	);
+		// 向き表示
+		Novice::DrawLine(
+			static_cast<int>(screenPosition.x),
+			static_cast<int>(screenPosition.y),
+			static_cast<int>(screenPosition.x + direction_.x * 40.0f),
+			static_cast<int>(screenPosition.y + direction_.y * 40.0f),
+			WHITE
+		);
+	}
+	
 
 	if (isAttackActive)
 	{
@@ -334,7 +340,7 @@ void Player::DrawBullets(const Camera& camera)const
 		}
 
 	}
-	
+
 }
 
 
@@ -414,4 +420,49 @@ int Player::GetBulletDamage(int index)const
 void Player::DeactivateBullet(int index)
 {
 	bullets_[index].isActive = false;
+}
+
+Vector2 Player::GetSize()const
+{
+	return size_;
+}
+
+int Player::GetHp()const
+{
+	return hp_;
+}
+
+void Player::TakeDamage(int damage)
+{
+	if (isInvincible_)
+	{
+		return;
+	}
+	else
+	{
+		// HPから受けたダメージを引く
+		hp_ -= damage;
+		// HPが0未満になったら0にする
+		if (hp_ <= 0)
+		{
+			hp_ = 0;
+		}
+
+		//無敵
+		isInvincible_ = true;
+		invincibleTimer_.Start(60);
+
+	}
+}
+
+void Player::UpdateInvincible()
+{
+	if (isInvincible_)
+	{
+		invincibleTimer_.Update();
+		if (invincibleTimer_.IsFinished())
+		{
+			isInvincible_ = false;
+		}
+	}
 }

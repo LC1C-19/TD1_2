@@ -42,7 +42,7 @@ void Boss::Update(bool canUseCommonAttack) {
 	//Hover中だけワープと全方位弾を更新
 	if (canUseCommonAttack) {
 		warpTimer_.Update();
-		if (warpTimer_ .IsFinished()) {
+		if (warpTimer_.IsFinished()) {
 			Warp();
 			warpTimer_.Start(randomFrame(5, 9));
 		}
@@ -158,4 +158,62 @@ void Boss::Draw(const Camera& camera)
 			kFillModeSolid
 		);
 	}
+}
+
+bool Boss::CheckBulletHit(
+	Vector2 playerPosition,
+	Vector2 playerSize)
+{
+
+	// プレイヤーの矩形の範囲を求める
+	float left = playerPosition.x - playerSize.x / 2.0f;
+	float right = playerPosition.x + playerSize.x / 2.0f;
+	float top = playerPosition.y - playerSize.y / 2.0f;
+	float bottom = playerPosition.y + playerSize.y / 2.0f;
+
+	for (int i = 0; i < kMaxBullets; i++)
+	{
+		// 使用されていない弾は無視
+		if (!bullets_[i].isActive)
+		{
+			continue;
+		}
+
+		// 弾の中心に最も近い座標を求める
+		Vector2 closestPosition = bullets_[i].position;
+		if (closestPosition.x < left)
+		{
+			closestPosition.x = left;
+		}
+		else if (closestPosition.x > right)
+		{
+			closestPosition.x = right;
+		}
+
+		if (closestPosition.y < top)
+		{
+			closestPosition.y = top;
+		}
+		else if (closestPosition.y > bottom)
+		{
+			closestPosition.y = bottom;
+		}
+
+		// 弾と最も近い座標の距離を求める
+		Vector2 diff = {};
+
+		diff.x = bullets_[i].position.x - closestPosition.x;
+		diff.y = bullets_[i].position.y - closestPosition.y;
+		float distanceSquared =
+			diff.x * diff.x + diff.y * diff.y;
+
+		// 当たっていたら弾を消してtrueを返す
+		if (distanceSquared <= bullets_[i].radius * bullets_[i].radius)
+		{
+			bullets_[i].isActive = false;
+			return true;
+		}
+	}
+
+	return false;
 }

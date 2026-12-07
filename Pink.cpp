@@ -537,20 +537,25 @@ bool Pink::IsFlameHit(Vector2 playerPosition, Vector2 playerHalfSize) const
 
 bool Pink::IsBeamHit(
 	Vector2 playerPosition,
-	float playerRadius
+	Vector2 playerHalfSize
 ) const
 {
-	if (state_.current != State::Beam) {
+	// ビーム発射中だけ判定する
+	if (state_.current != State::Beam)
+	{
 		return false;
 	}
+
 	const Vector2 beamStart = GetPosition();
+
 	const Vector2 beamEnd = {
 		beamStart.x + beam_.direction.x * beam_.length,
 		beamStart.y + beam_.direction.y * beam_.length
 	};
-	return collision::IntersectsCircleCapsule(
+
+	return collision::IntersectsBoxBeam(
 		playerPosition,
-		playerRadius,
+		playerHalfSize,
 		beamStart,
 		beamEnd,
 		static_cast<float>(beam_.halfWidth)
