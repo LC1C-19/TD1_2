@@ -1,9 +1,12 @@
 ﻿#include "Boss.h"
 #include "Camera.h"
+#include "PINK.h"
+#include "Green_Boss.h"
 #include "Collision.h"
 
 #include <Novice.h>
 #include <cmath>
+#include <algorithm>
 #include <cstdlib>
 
 namespace {
