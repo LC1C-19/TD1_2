@@ -12,19 +12,10 @@
 Pink::Pink() {
 	state_.current = State::Hover;
 	state_.timer = 0;
-
-	barrier_.hp = 3;
-	barrier_.isActive = false;
-	barrier_.animationTimer = 0;
-
-	moveTarget_ = GetPosition();
-	moveSpeed_ = 3.0f;
-	moveTimer_ = 0;
 }
 
 void Pink::Update(Vector2 playerPosition) {
 
-	UpdateMovement();
 	UpdateMagma();
 
 	if (barrier_.isActive) {
@@ -34,11 +25,9 @@ void Pink::Update(Vector2 playerPosition) {
 	//先に現在の特殊攻撃状態を更新
 	UpdateState(playerPosition);
 
-	//Hover中だけワープと全方位弾を許可
-	bool canUseCommonAttack =
-		state_.current == State::Hover;
-	//弾の移動処理自体は常に実行される
-	Boss::Update(canUseCommonAttack);
+	const bool isHovering = state_.current == State::Hover;
+	const bool canWalk = isHovering || state_.current == State::Magma;
+	Boss::Update(isHovering, canWalk);
 }
 
 void Pink::Draw(const Camera& camera) {
@@ -80,51 +69,6 @@ void Pink::SpawnMagma() {
 	}
 }
 
-void Pink::UpdateMovement()
-{
-	// ビーム・打撃・スタン中は移動しない
-	if (state_.current == State::BeamWarning ||
-		state_.current == State::Beam ||
-		state_.current == State::Strike ||
-		state_.current == State::FlameWarning ||
-		state_.current == State::FlameThrower ||
-		state_.current == State::Stunned)
-	{
-		return;
-	}
-
-	moveTimer_--;
-
-	Vector2 position = GetPosition();
-
-	Vector2 difference = {
-		moveTarget_.x - position.x,
-		moveTarget_.y - position.y
-	};
-
-	float distance = std::sqrt(
-		difference.x * difference.x +
-		difference.y * difference.y
-	);
-
-	// 目的地へ到着、または移動時間切れ
-	if (distance <= moveSpeed_ ||
-		moveTimer_ <= 0)
-	{
-		SelectMoveTarget();
-		return;
-	}
-
-	Vector2 velocity = {
-		difference.x / distance * moveSpeed_,
-		difference.y / distance * moveSpeed_
-	};
-
-	position.x += velocity.x;
-	position.y += velocity.y;
-
-	SetPosition(position);
-}
 
 void Pink::ChangeState(State nextState) {
 	state_.current = nextState;
@@ -132,30 +76,6 @@ void Pink::ChangeState(State nextState) {
 	if (nextState == State::Stunned) {
 		barrier_.isActive = false;
 		ClearBullets();
-	}
-}
-
-void Pink::ActivateBarrier() {
-	if (barrier_.isActive) {
-		return;
-	}
-
-	barrier_.hp = 3;
-	barrier_.isActive = true;
-	barrier_.animationTimer = 0;
-}
-
-void Pink::DamageBarrier(int damage) {
-	if (!barrier_.isActive || damage <= 0) {
-		return;
-	}
-
-	barrier_.hp -= damage;
-
-	if (barrier_.hp <= 0) {
-		barrier_.hp = 0;
-		barrier_.isActive = false;
-		ChangeState(State::Stunned);
 	}
 }
 
@@ -189,8 +109,23 @@ void Pink::UpdateState(Vector2 playerPosition) {
 	switch (state_.current) {
 	case State::Hover:
 		if (state_.timer >= 90) {
-			const int attackCount = barrier_.isActive ? 4 : 5;
-			int attackNumber = rand() % attackCount;
+			if (!barrier_.hasActivated && std::rand() % 10 == 0) {
+				ActivateBarrier();
+				state_.timer = 0;
+				break;
+			}
+			const Vector2 bossPosition = GetPosition();
+			const float dx = playerPosition.x - bossPosition.x;
+			const float dy = playerPosition.y - bossPosition.y;
+			const bool isNear = dx * dx + dy * dy <= kFlameRange * kFlameRange;
+
+			const int nearAttacks[] = { 3,2 };
+			const int farAttacks[] = { 1,4 };
+			const int roll = std::rand() % 100;
+
+			const bool chooseNearAttack = roll < 80 ? isNear : !isNear;
+			const int* attacks = chooseNearAttack ? nearAttacks : farAttacks;
+			const int attackNumber = roll < 20 ? 0 : attacks[roll % 2];
 			switch (attackNumber)
 			{
 			case 0:
@@ -202,7 +137,7 @@ void Pink::UpdateState(Vector2 playerPosition) {
 				break;
 			case 2:
 			{
-				const Vector2 bossPosition = GetPosition();
+
 				flameAngle_ = std::atan2(
 					playerPosition.y - bossPosition.y,
 					playerPosition.x - bossPosition.x
@@ -215,8 +150,8 @@ void Pink::UpdateState(Vector2 playerPosition) {
 				ChangeState(State::Strike);
 				break;
 			case 4:
-				ActivateBarrier();
-				state_.timer = 0;
+				StartLiftObjects();
+				ChangeState(State::LiftObjects);
 				break;
 			}
 		}
@@ -241,19 +176,59 @@ void Pink::UpdateState(Vector2 playerPosition) {
 		}
 		break;
 	case State::Beam:
+	{
+		const float angle = TurnToward(
+			std::atan2(beam_.direction.y, beam_.direction.x),
+			GetPosition(), playerPosition, 0.010f
+		);
+
+		beam_.direction = { std::cos(angle),std::sin(angle) };
 		//1.5秒間ビーム発射
 		if (state_.timer >= 90) {
 			ChangeState(State::Hover);
 		}
 		break;
+	}
 	case State::FlameWarning:
 		if (state_.timer >= 30) {
 			ChangeState(State::FlameThrower);
 		}
 		break;
 	case State::FlameThrower:
+	{
+		flameAngle_ = TurnToward(
+			flameAngle_, GetPosition(), playerPosition, 0.010f
+		);
 		//2秒間火炎放射
 		if (state_.timer >= 120) {
+			ChangeState(State::Hover);
+		}
+		break;
+	}
+	case State::LiftObjects:
+		for (auto& object : floatingObjects_) {
+			object.position.y -= 1.5f;
+		}
+		if (state_.timer >= 45) {
+			for (auto& object : floatingObjects_) {
+				object.angle = std::atan2(
+					playerPosition.y - object.position.y,
+					playerPosition.x - object.position.x
+				);
+			}
+			ChangeState(State::ThrowObjects);
+		}
+		break;
+	case State::ThrowObjects:
+		for (auto& object : floatingObjects_) {
+			object.angle = TurnToward(
+				object.angle, object.position, playerPosition, 0.008f
+			);
+
+			object.position.x += std::cos(object.angle) * 9.0f;
+			object.position.y += std::sin(object.angle) * 9.0f;
+		}
+		if (state_.timer >= 60) {
 			ChangeState(State::Hover);
 		}
 		break;
@@ -379,12 +354,41 @@ void Pink::DrawAttack(const Camera& camera) {
 		Novice::ScreenPrintf(10, 80, "Boss State : FlameThrower");
 		DrawFlame(camera, false);
 		break;
+	case State::LiftObjects:
+		Novice::ScreenPrintf(10, 80, "Boss State : LiftObjects");
+		break;
+	case State::ThrowObjects:
+		Novice::ScreenPrintf(10, 80, "Boss State : ThrowObjects");
+		DrawFloatingObjects(camera);
+		break;
 	case State::Strike:
 		Novice::ScreenPrintf(10, 80, "Boss State : Strike");
 		break;
 	case State::Stunned:
 		Novice::ScreenPrintf(10, 80, "Boss State : stunned");
 		break;
+	}
+}
+
+void Pink::StartLiftObjects() {
+	const Vector2 origin = GetPosition();
+	for (int i = 0;i < kObjectCount;++i) {
+		floatingObjects_[i].position = {
+			origin.x + static_cast<float>(i - 1) * 72.0f,
+			origin.y + 64.0f
+		};
+	}
+}
+void Pink::DrawFloatingObjects(const Camera& camera) const {
+	const float rotation = static_cast<float>(state_.timer) * 0.06f;
+	for (const auto& object : floatingObjects_) {
+		const Vector2 screen = camera.WorldToScreen(object.position);
+
+		Novice::DrawBox(
+			static_cast<int>(screen.x) - 13,
+			static_cast<int>(screen.y) - 13,
+			26, 26, rotation, 0xBD7CFFFF, kFillModeSolid
+		);
 	}
 }
 
@@ -492,22 +496,52 @@ int Pink::GetBarrierBaseRadius() const {
 	return 55 + pulse / 3;
 }
 
-bool Pink::IsBarrierHit(Vector2 attackCenter, Vector2 attackHalfSize) const {
-	if (!barrier_.isActive || barrier_.hp <= 0) {
+void Pink::ActivateBarrier() {
+	if (barrier_.hasActivated) {
+		return;
+	}
+	barrier_.hasActivated = true;
+	barrier_.isActive = true;
+	barrier_.hp = kBarrierObjectCount;
+	barrier_.animationTimer = 0;
+
+	for (bool& alive : barrier_.objectAlive) {
+		alive = true;
+	}
+}
+Vector2 Pink::GetBarrierObjectPosition(int index)const {
+	constexpr float inset = 2.0f * kTileSize;
+	constexpr float width = kBossMapWidth * kTileSize;
+	constexpr float height = kBossMapHeight * kTileSize;
+
+	return{
+		index % 2 == 0 ? inset : width - inset,
+		index < 2 ? inset : height - inset
+	};
+}
+bool Pink::TryBreakBarrierObject(
+	Vector2 attackCenter, Vector2 attackHalfSize
+) {
+	if (!barrier_.isActive) {
 		return false;
 	}
-
-	//描画と同じ、一番外側の円の半径を使う
-	const float radius = static_cast<float>(
-		GetBarrierBaseRadius() + (barrier_.hp - 1) * 12
-		);
-
-	return collision::IntersectsBoxEllipse(
-		attackCenter, attackHalfSize,
-		GetPosition(), { radius,radius }
-	);
+	for (int i = 0;i < kBarrierObjectCount;++i) {
+		if (!barrier_.objectAlive[i]) {
+			continue;
+		}
+		if (collision::IntersectsBoxEllipse(
+			attackCenter, attackHalfSize, GetBarrierObjectPosition(i),
+			{ kBarrierObjectRadius,kBarrierObjectRadius }
+		)) {
+			barrier_.objectAlive[i] = false;
+			if (--barrier_.hp == 0) {
+				ChangeState(State::Stunned);
+			}
+			return true;
+		}
+	}
+	return false;
 }
-
 bool Pink::IsFlameHit(Vector2 playerPosition, Vector2 playerHalfSize) const
 {
 	// 実際に火を吹いている間だけ判定する。
@@ -537,20 +571,25 @@ bool Pink::IsFlameHit(Vector2 playerPosition, Vector2 playerHalfSize) const
 
 bool Pink::IsBeamHit(
 	Vector2 playerPosition,
-	float playerRadius
+	Vector2 playerHalfSize
 ) const
 {
-	if (state_.current != State::Beam) {
+	// ビーム発射中だけ判定する
+	if (state_.current != State::Beam)
+	{
 		return false;
 	}
+
 	const Vector2 beamStart = GetPosition();
+
 	const Vector2 beamEnd = {
 		beamStart.x + beam_.direction.x * beam_.length,
 		beamStart.y + beam_.direction.y * beam_.length
 	};
-	return collision::IntersectsCircleCapsule(
+
+	return collision::IntersectsBoxBeam(
 		playerPosition,
-		playerRadius,
+		playerHalfSize,
 		beamStart,
 		beamEnd,
 		static_cast<float>(beam_.halfWidth)
@@ -582,28 +621,6 @@ bool Pink::IsMagmaHit(
 	return false;
 }
 
-void Pink::SelectMoveTarget() {
-	const int left =
-		4 * kTileSize;
-
-	const int rigth =
-		(kBossMapWidth - 4) * kTileSize;
-
-	const int top =
-		3 * kTileSize;
-
-	//ボスはマップ上半分を移動	
-	const int bottom =
-		(kBossMapHeight / 2) * kTileSize;
-
-	moveTarget_.x = static_cast<float>(left + rand() % (rigth - left + 1));
-	moveTarget_.y = static_cast<float>(top + rand() % (bottom - top + 1));
-
-	//次の目的地を選びなおすまで2~4秒
-	moveTimer_ =
-		120 + rand() % 121;
-}
-
 void Pink::UpdateMagma() {
 	for (int i = 0;i < kMaxMagma;i++) {
 		if (!magma_[i].IsActive) {
@@ -630,7 +647,7 @@ void Pink::UpdateMagma() {
 				magma.position = magma.landingPosition;
 				magma.Islanded = true;
 			}
-			
+
 		} else {
 			magma_[i].remainTimer.Update();
 			if (magma_[i].remainTimer.IsFinished()) {
