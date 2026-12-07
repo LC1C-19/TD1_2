@@ -52,10 +52,10 @@
     <ClCompile Include="Pink.cpp">
       <Filter>ソースファイル</Filter>
     </ClCompile>
-    <ClCompile Include="Green_Boss.cpp">
+    <ClCompile Include="Title.cpp">
       <Filter>ソースファイル</Filter>
     </ClCompile>
-    <ClCompile Include="Title.cpp">
+    <ClCompile Include="Green_Boss.cpp">
       <Filter>ソースファイル</Filter>
     </ClCompile>
   </ItemGroup>

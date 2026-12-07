@@ -1,16 +1,13 @@
 ﻿#include "Boss.h"
 #include "Camera.h"
-#include "PINK.h"
-#include "Green_Boss.h"
 #include "Collision.h"
 
 #include <Novice.h>
 #include <cmath>
-#include <algorithm>
 #include <cstdlib>
 
 namespace {
-	const float kPi = 3.14f;
+	const float kPi = 3.14159265f;
 
 	int randomFrame(int minSecond, int maxSecond) {
 		int minFrame = minSecond * 60;
@@ -115,6 +112,8 @@ void Boss::Warp() {
 	//画面端に寄りすぎない範囲へランダムワープ
 	position_.x = static_cast<float>(100 + rand() % 1080);
 	position_.y = static_cast<float>(80 + rand() % 300);
+
+	SelectMoveTarget();
 }
 
 void Boss::FireRadialBullets() {
@@ -246,45 +245,115 @@ void Boss::Draw(const Camera& camera)
 	}
 }
 
-void Boss::SelectMoveTarget() {
-	const int left =
-		4 * kTileSize;
+bool Boss::CheckBulletHit(
+	Vector2 playerPosition,
+	Vector2 playerSize)
+{
 
-	const int rigth =
-		(kBossMapWidth - 4) * kTileSize;
+	// プレイヤーの矩形の範囲を求める
+	float left = playerPosition.x - playerSize.x / 2.0f;
+	float right = playerPosition.x + playerSize.x / 2.0f;
+	float top = playerPosition.y - playerSize.y / 2.0f;
+	float bottom = playerPosition.y + playerSize.y / 2.0f;
 
-	const int top =
-		3 * kTileSize;
+	for (int i = 0; i < kMaxBullets; i++)
+	{
+		// 使用されていない弾は無視
+		if (!bullets_[i].isActive)
+		{
+			continue;
+		}
 
-	//ボスはマップ上半分を移動	
-	const int bottom =
-		(kBossMapHeight / 2) * kTileSize;
+		// 弾の中心に最も近い座標を求める
+		Vector2 closestPosition = bullets_[i].position;
+		if (closestPosition.x < left)
+		{
+			closestPosition.x = left;
+		}
+		else if (closestPosition.x > right)
+		{
+			closestPosition.x = right;
+		}
 
-	moveTarget_.x = static_cast<float>(left + rand() % (rigth - left + 1));
-	moveTarget_.y = static_cast<float>(top + rand() % (bottom - top + 1));
+		if (closestPosition.y < top)
+		{
+			closestPosition.y = top;
+		}
+		else if (closestPosition.y > bottom)
+		{
+			closestPosition.y = bottom;
+		}
 
-	//次の目的地を選びなおすまで2~4秒
-	moveTimer_ =
-		120 + rand() % 121;
+		// 弾と最も近い座標の距離を求める
+		Vector2 diff = {};
+
+		diff.x = bullets_[i].position.x - closestPosition.x;
+		diff.y = bullets_[i].position.y - closestPosition.y;
+		float distanceSquared =
+			diff.x * diff.x + diff.y * diff.y;
+
+		// 当たっていたら弾を消してtrueを返す
+		if (distanceSquared <= bullets_[i].radius * bullets_[i].radius)
+		{
+			bullets_[i].isActive = false;
+			return true;
+		}
+	}
+
+	return false;
+}
+void Boss::SelectMoveTarget()
+{
+	const int margin = 100;
+	const int mapWidth = kBossMapWidth * kTileSize;
+	const int mapHeight = kBossMapHeight * kTileSize;
+
+	moveTarget_.x = static_cast<float>(
+		margin + rand() % (mapWidth - margin * 2)
+	);
+
+	moveTarget_.y = static_cast<float>(
+		margin + rand() % (mapHeight - margin * 2)
+	);
+
+	moveTimer_ = randomFrame(2, 4);
 }
 
 float Boss::TurnToward(
-	float currentAngle, Vector2 origin, Vector2 target, float maxTurn
-) {
-	const float kFullTurn = 6.3f;
-	const float dx = target.x - origin.x;
-	const float dy = target.y - origin.y;
-
-	if (dx * dx + dy * dy < 0.001f) {
-		return currentAngle;
-	}
-
-	const float targetAngle = std::atan2(dy, dx);
-
-	//角度の境目をまたいでも、近いほうへ回る
-	const float difference = std::remainder(
-		targetAngle - currentAngle, kFullTurn
+	float currentAngle,
+	Vector2 origin,
+	Vector2 target,
+	float maxTurn)
+{
+	// 目標への角度を計算
+	float targetAngle = std::atan2(
+		target.y - origin.y,
+		target.x - origin.x
 	);
 
-	return currentAngle + std::clamp(difference, -maxTurn, maxTurn);
+	// 現在の角度との差
+	float difference = targetAngle - currentAngle;
+
+	// 最短方向に回転するように補正
+	while (difference > kPi)
+	{
+		difference -= 2.0f * kPi;
+	}
+
+	while (difference < -kPi)
+	{
+		difference += 2.0f * kPi;
+	}
+
+	// 1フレームの回転量を制限
+	if (difference > maxTurn)
+	{
+		difference = maxTurn;
+	}
+	else if (difference < -maxTurn)
+	{
+		difference = -maxTurn;
+	}
+
+	return currentAngle + difference;
 }

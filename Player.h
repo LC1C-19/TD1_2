@@ -48,6 +48,10 @@ public:
 	float GetBulletRadius(int index) const;
 	int GetBulletDamage(int index) const;
 	void DeactivateBullet(int index);
+	// 被弾関連
+	Vector2 GetSize() const;
+	int GetHp() const;
+	void TakeDamage(int damage);
 
 private:
 
@@ -74,6 +78,11 @@ private:
 
 	int hp_ = 5;
 
+	// 無敵時間管理
+	GameTimer invincibleTimer_;
+	bool isInvincible_ = false;
+
+
 	const float speed_ = 8.0f;
 
 	//弾
@@ -82,6 +91,8 @@ private:
 	Bullet bullets_[kMaxBullets];
 
 	const float bulletSpeed_=12.0f;
+
+	void UpdateInvincible();
 
 
 };
