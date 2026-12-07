@@ -4,8 +4,7 @@
 
 void Map::Initialize()
 {
-	/*floorTexture_ = Novice::LoadTexture("./Resources/Images/floor.png");
-	wallTexture_ = Novice::LoadTexture("./Resources/Images/wall.png");*/
+	pinkMapTexture_ = Novice::LoadTexture("./Resources/Images/PinkMap.png");
 
 	for (int y = 0; y < kMapHeight; y++)
 	{
@@ -108,7 +107,17 @@ void Map::DrawBoss(const Camera& camera) const
 		}
 	}
 }
-
+void Map::DrawPinkBoss(const Camera& camera) const {
+	const Vector2 screen = camera.WorldToScreen({ 0.0f,0.0f });
+	Novice::DrawSprite(
+		static_cast<int>(screen.x),
+		static_cast<int>(screen.y),
+		pinkMapTexture_,
+		static_cast<float>(GetBossWidth()) / 1280.0f,
+		static_cast<float>(GetBossHeight()) / 720.0f,
+		0.0f, WHITE
+	);
+}
 bool Map::IsWall(int x, int y) const
 {
 	// マップ外は壁として扱う

@@ -14,6 +14,7 @@ public:
 	void Draw(const Camera& camera);
 	void TakeDamage(int damage);
 	bool IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize) const;
+	bool TryHitBody(Vector2 attackCenter, Vector2 attackHalfSize, int damage);
 
 private:
 	enum class State

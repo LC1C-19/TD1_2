@@ -11,9 +11,8 @@ public:
 
 	void Update(Vector2 playerPosition);
 	void Draw(const Camera& camera);
-	void DamageBarrier(int damage);
+	bool TryBreakBarrierObject(Vector2 attackCenter, Vector2 attackHalfSize);
 	bool IsBarrierActive() const;
-	bool IsBarrierHit(Vector2 attackCenter, Vector2 attackHalfSize) const;
 	bool IsBeamHit(
 		Vector2 playerPosition,
 		float playerRadius
@@ -49,12 +48,18 @@ private:
 		int timer = 0;
 	};
 
+	static const int kBarrierObjectCount = 4;
+	static const int kBarrierObjectRadius = 24;
 	//バリアを管理する構造体
 	struct BarrierData {
-		int hp = 3;
+		int hp = 0;
 		bool isActive = false;
+		bool hasActivated = false;
 		int animationTimer = 0;
+		bool objectAlive[kBarrierObjectCount] = {};
 	};
+
+	Vector2 GetBarrierObjectPosition(int index) const;
 
 	struct BeamData {
 		Vector2 direction = { 0.0f,1.0f };

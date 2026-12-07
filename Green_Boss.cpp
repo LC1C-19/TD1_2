@@ -81,6 +81,7 @@ void Green::Update(Vector2 playerPosition) {
 }
 
 void Green::Draw(const Camera& camera) {
+	DrawPlants(camera);
 	Boss::Draw(camera);
 	if (state_ == State::Hover) {
 		return;
@@ -120,6 +121,20 @@ void Green::TakeDamage(int damage) {
 	if (hp_ > 0 && hp_ <= kMaxHp / 2 && !hasSummonedPlant_) {
 		SummonPlants();
 	}
+}
+
+bool Green::TryHitBody(
+	Vector2 attackCenter, Vector2 attackHalfSize, int damage
+) {
+	if (hp_ <= 0 || damage <= 0) {
+		return false;
+	}
+	if (!collision::IntersectsBoxEllipse(
+		attackCenter, attackHalfSize, GetPosition(), { 30.0f,30.0f })) {
+		return false;
+	}
+	TakeDamage(damage);
+	return true;
 }
 
 void Green::SummonPlants() {

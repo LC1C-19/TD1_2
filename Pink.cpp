@@ -12,11 +12,6 @@
 Pink::Pink() {
 	state_.current = State::Hover;
 	state_.timer = 0;
-
-	barrier_.hp = 3;
-	barrier_.isActive = false;
-	barrier_.animationTimer = 0;
-
 }
 
 void Pink::Update(Vector2 playerPosition) {
@@ -92,20 +87,6 @@ void Pink::ActivateBarrier() {
 	barrier_.hp = 3;
 	barrier_.isActive = true;
 	barrier_.animationTimer = 0;
-}
-
-void Pink::DamageBarrier(int damage) {
-	if (!barrier_.isActive || damage <= 0) {
-		return;
-	}
-
-	barrier_.hp -= damage;
-
-	if (barrier_.hp <= 0) {
-		barrier_.hp = 0;
-		barrier_.isActive = false;
-		ChangeState(State::Stunned);
-	}
 }
 
 bool Pink::IsBarrierActive() const {
@@ -197,7 +178,7 @@ void Pink::UpdateState(Vector2 playerPosition) {
 	{
 		const float angle = TurnToward(
 			std::atan2(beam_.direction.y, beam_.direction.x),
-			GetPosition(), playerPosition, 0.035f
+			GetPosition(), playerPosition, 0.010f
 		);
 
 		beam_.direction = { std::cos(angle),std::sin(angle) };
@@ -514,22 +495,52 @@ int Pink::GetBarrierBaseRadius() const {
 	return 55 + pulse / 3;
 }
 
-bool Pink::IsBarrierHit(Vector2 attackCenter, Vector2 attackHalfSize) const {
-	if (!barrier_.isActive || barrier_.hp <= 0) {
+void Pink::ActivateBarrier() {
+	if (barrier_.hasActivated) {
+		return;
+	}
+	barrier_.hasActivated = true;
+	barrier_.isActive = true;
+	barrier_.hp = kBarrierObjectCount;
+	barrier_.animationTimer = 0;
+
+	for (bool& alive : barrier_.objectAlive) {
+		alive = true;
+	}
+}
+Vector2 Pink::GetBarrierObjectPosition(int index)const {
+	constexpr float inset = 1280.0f;
+	constexpr float width = kBossMapWidth * kTileSize;
+	constexpr float height = kBossMapHeight * kTileSize;
+
+	return{
+		index % 2 == 0 ? inset : width - inset,
+		index < 2 ? inset : height - inset
+	};
+}
+bool Pink::TryBreakBarrierObject(
+	Vector2 attackCenter, Vector2 attackHalfSize
+) {
+	if (!barrier_.isActive) {
 		return false;
 	}
-
-	//描画と同じ、一番外側の円の半径を使う
-	const float radius = static_cast<float>(
-		GetBarrierBaseRadius() + (barrier_.hp - 1) * 12
-		);
-
-	return collision::IntersectsBoxEllipse(
-		attackCenter, attackHalfSize,
-		GetPosition(), { radius,radius }
-	);
+	for (int i = 0;i < kBarrierObjectCount;++i) {
+		if (!barrier_.objectAlive[i]) {
+			continue;
+		}
+		if (collision::IntersectsBoxEllipse(
+			attackCenter, attackHalfSize, GetBarrierObjectPosition(i),
+			{ kBarrierObjectRadius,kBarrierObjectRadius }
+		)) {
+			barrier_.objectAlive[i] = true;
+			if (--barrier_.hp == 0) {
+				ChangeState(State::Stunned);
+			}
+			return true;
+		}
+	}
+	return false;
 }
-
 bool Pink::IsFlameHit(Vector2 playerPosition, Vector2 playerHalfSize) const
 {
 	// 実際に火を吹いている間だけ判定する。
