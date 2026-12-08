@@ -315,27 +315,47 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		{
 			Novice::ScreenPrintf(10, 10, "blue boss");
 
-			player.Update(input, map);
+			// 拘束されていない場合のみプレイヤーを更新
+			if (!blue_boss.IsPlayerCaptured())
+			{
+				player.Update(input, map);
+			}
+
+			// ボスマップの外に出ないようにする
 			player.ClampToArea(
 				static_cast<float>(kBossMapWidth * kTileSize),
 				static_cast<float>(kBossMapHeight * kTileSize)
 			);
-			camera.Update(player.GetPosition());
-			blue_boss.Update();
-
 
 			// 青ボスの更新
-			blue_boss.Update();
+			blue_boss.Update(player.GetPosition());
 
-			
-			
+			// 拘束中は水の檻の中心に固定する
+			if (blue_boss.IsPlayerCaptured())
+			{
+				player.SetPosition(
+					blue_boss.GetCagePosition()
+				);
+			}
 
+			// カメラ更新
+			camera.Update(player.GetPosition());
+
+			// 描画処理
 			map.DebugBoss(camera);
 			blue_boss.Draw(camera);
 			player.Draw(camera);
 
 			// QTEは最後に描画
 			qte.Draw();
+
+			// デバッグ表示
+			if (blue_boss.IsPlayerCaptured())
+			{
+				Novice::ScreenPrintf(
+					10, 150, "CAPTURED"
+				);
+			}
 
 			Novice::ScreenPrintf(
 				10, 200,

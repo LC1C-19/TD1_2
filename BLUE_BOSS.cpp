@@ -73,16 +73,16 @@ Blue_Boss::Blue_Boss()
 //========================================================
 // ボス更新
 //========================================================
-void Blue_Boss::Update()
+void Blue_Boss::Update(Vector2 playerPosition)
 {
-    UpdateSpecialAttack();
+    UpdateSpecialAttack(playerPosition);
+    UpdateCageBullets();
 }
-
 
 //========================================================
 // スペシャル大技攻撃
 //========================================================
-void Blue_Boss::UpdateSpecialAttack()
+void Blue_Boss::UpdateSpecialAttack(Vector2 playerPosition)
 {
     specialAttackTimer--;
 
@@ -97,7 +97,7 @@ void Blue_Boss::UpdateSpecialAttack()
         if (specialAttackTimer <= 0)
         {
             attackType = AttackType::WaterTornado;
-
+            attackType = AttackType::WaterCage;
             attackState = AttackState::CHARGE;
             specialAttackTimer = kChargeTime;
         }
@@ -117,6 +117,21 @@ void Blue_Boss::UpdateSpecialAttack()
 
             switch (attackType)
             {
+
+                //--------------------------------------------
+                // 水の檻生成
+                //--------------------------------------------
+            case AttackType::WaterCage:
+            {
+                specialAttackTimer =
+                    kCageCaptureTime + kWaterCageAttackTime;
+
+                InitWaterCage(playerPosition);
+
+                break;
+            }
+
+
 
                 //--------------------------------------------
                 // バブル生成
@@ -195,14 +210,19 @@ void Blue_Boss::UpdateSpecialAttack()
                     auto& tornado =
                         gimmick_greatTechnique_WaterTornado[i];
 
-                    // 有効化
-                    tornado.isActive = true;
+                    // 1セット目だけ有効化
+                    tornado.isActive = (i < kTornadoPerSet);
 
-                    // 初期角度（等間隔）
+                   // セット内での番号
+                    int index = i % kTornadoPerSet;
+
+                    // 何セット目かを取得
+                    int setIndex = i / kTornadoPerSet;
+
+                    // 初期角度（セットごとに45度ずらす）
                     tornado.angle =
-                        2.0f * kPi /
-                        kMaxGimmick_GreatTechnique_WaterTornado * i;
-
+                        (2.0f * kPi / kTornadoPerSet) * index
+                        + (kPi / 4.0f) * setIndex;
                     // 回転速度
                     tornado.angleSpeed = 0.03f;
 
@@ -244,6 +264,39 @@ void Blue_Boss::UpdateSpecialAttack()
         {
 
             //--------------------------------------------
+// 水の檻の更新
+//--------------------------------------------
+        case AttackType::WaterCage:
+        {
+            UpdateWaterCage();
+
+            // 大技終了
+            if (specialAttackTimer <= 0)
+            {
+                waterCage_.isActive = false;
+                isPlayerCaptured_ = false;
+
+                // 周囲の敵を消す
+                for (int i = 0; i < kCageEnemyCount; i++)
+                {
+                    cageEnemies_[i].isActive = false;
+                }
+
+                // 弾を消す
+                for (int i = 0; i < kMaxBullets; i++)
+                {
+                    bullets_[i].isActive = false;
+                }
+
+                attackState = AttackState::COOL_DOWN;
+                specialAttackTimer = kCoolDownTime;
+            }
+
+            break;
+        }
+
+
+            //--------------------------------------------
             // バブル攻撃の更新
             //--------------------------------------------
         case AttackType::BUBBLE:
@@ -280,7 +333,25 @@ void Blue_Boss::UpdateSpecialAttack()
 
                 if (!tornado.isActive)
                 {
-                    continue;
+                    // 大技開始からの経過フレーム
+                    int elapsedTime =
+                        kWaterTornadoAttackTime - specialAttackTimer;
+
+                    // 何セット目かを取得
+                    int setIndex = i / kTornadoPerSet;
+
+                    // セットごとの出現時間
+                    int spawnTime = kTornadoSpawnInterval * setIndex;
+
+                    // 出現時間に達したら有効化
+                    if (elapsedTime >= spawnTime)
+                    {
+                        tornado.isActive = true;
+                    }
+                    else
+                    {
+                        continue;
+                    }
                 }
 
                 // ① 角度を増やす
@@ -301,14 +372,49 @@ void Blue_Boss::UpdateSpecialAttack()
 
                 // ⑤ 徐々に透明にする
                 tornado.alpha -=
-                    255.0f / kWaterTornadoAttackTime;
+                    (255.0f / kWaterTornadoAttackTime) * 0.7f;
 
-                // 透明になったら消滅
-                if (tornado.alpha <= 0.0f)
+                // 最低限の不透明度を維持する
+                if (tornado.alpha < 80.0f)
                 {
-                    tornado.alpha = 0.0f;
-                    tornado.isActive = false;
+                    tornado.alpha = 80.0f;
                 }
+                // ⑥ マップの大きさを取得
+                float mapWidth = kBossMapWidth * kTileSize;
+                float mapHeight = kBossMapHeight * kTileSize;
+
+                // ⑦ 画面外に出たか判定
+                bool isOutside =
+                    tornado.position.x < -tornado.width / 2.0f ||
+                    tornado.position.x > mapWidth + tornado.width / 2.0f ||
+                    tornado.position.y < -tornado.height / 2.0f ||
+                    tornado.position.y > mapHeight + tornado.height / 2.0f;
+
+                // 画面外に出たら再生成
+                if (isOutside)
+                {
+                    tornado.alpha = 255.0f;
+                    tornado.orbitRadius = 100.0f;
+
+                    // セット内での番号
+                    int index = i % kTornadoPerSet;
+
+                    // 何セット目かを取得
+                    int setIndex = i / kTornadoPerSet;
+
+                    // 生成角度をずらす
+                    tornado.angle =
+                        (2.0f * kPi / kTornadoPerSet) * index
+                        + (kPi / 4.0f) * setIndex;
+                    // 座標を再設定
+                    tornado.position.x =
+                        position_.x + cosf(tornado.angle) * tornado.orbitRadius;
+
+                    tornado.position.y =
+                        position_.y + sinf(tornado.angle) * tornado.orbitRadius;
+                }
+
+               
             }
 
             // 大技終了
@@ -478,6 +584,10 @@ void Blue_Boss::Draw(const Camera& camera) const
     // 竜巻攻撃描画
     Draw_UpdateSpecialAttack_2(camera);
 
+    // 水の檻描画
+    DrawWaterCage(camera);
+
+
     // デバッグ表示
     Novice::ScreenPrintf(
         10, 30,
@@ -508,3 +618,251 @@ void Blue_Boss::Draw(const Camera& camera) const
     );
 }
 
+//========================================================
+// 水の檻の生成
+//========================================================
+void Blue_Boss::InitWaterCage(Vector2 playerPosition)
+{
+    waterCage_.position = playerPosition;
+    waterCage_.radius = 180.0f;
+    waterCage_.alpha = 0.0f;
+    waterCage_.isActive = true;
+
+    isPlayerCaptured_ = true;
+
+    cageCaptureTimer_ = kCageCaptureTime;
+    cageShotTimer_ = 0;
+
+    // 周囲の敵を配置
+    for (int i = 0; i < kCageEnemyCount; i++)
+    {
+        float angle =
+            2.0f * kPi / kCageEnemyCount * i;
+
+        float distance = 250.0f;
+
+        cageEnemies_[i].position.x =
+            waterCage_.position.x +
+            cosf(angle) * distance;
+
+        cageEnemies_[i].position.y =
+            waterCage_.position.y +
+            sinf(angle) * distance;
+
+        cageEnemies_[i].radius = 20.0f;
+        cageEnemies_[i].isActive = false;
+    }
+}
+
+
+//========================================================
+// 水の檻の更新
+//========================================================
+void Blue_Boss::UpdateWaterCage()
+{
+    if (!waterCage_.isActive)
+    {
+        return;
+    }
+
+    // 捕獲演出
+    if (cageCaptureTimer_ > 0)
+    {
+        cageCaptureTimer_--;
+
+        // 徐々に檻を小さくする
+        waterCage_.radius -=
+            110.0f / kCageCaptureTime;
+
+        // 徐々に不透明にする
+        waterCage_.alpha +=
+            180.0f / kCageCaptureTime;
+
+        return;
+    }
+
+    // 檻のサイズを固定
+    waterCage_.radius = 70.0f;
+    waterCage_.alpha = 180.0f;
+
+    // 周囲の敵を有効化
+    for (int i = 0; i < kCageEnemyCount; i++)
+    {
+        cageEnemies_[i].isActive = true;
+    }
+
+    // 弾の発射タイマー
+    cageShotTimer_--;
+
+    if (cageShotTimer_ <= 0)
+    {
+        cageShotTimer_ = kCageShotInterval;
+
+        // 全ての敵からプレイヤーへ弾を発射
+        for (int i = 0; i < kCageEnemyCount; i++)
+        {
+            FireCageBullet(
+                cageEnemies_[i].position,
+                waterCage_.position
+            );
+        }
+    }
+}
+
+
+//========================================================
+// 弾の生成
+//========================================================
+void Blue_Boss::FireCageBullet(
+    Vector2 start,
+    Vector2 target)
+{
+    for (int i = 0; i < kMaxBullets; i++)
+    {
+        if (bullets_[i].isActive)
+        {
+            continue;
+        }
+
+        Vector2 direction =
+        {
+            target.x - start.x,
+            target.y - start.y
+        };
+
+        float length = sqrtf(
+            direction.x * direction.x +
+            direction.y * direction.y
+        );
+
+        if (length <= 0.0f)
+        {
+            return;
+        }
+
+        // 正規化
+        direction.x /= length;
+        direction.y /= length;
+
+        float speed = 5.0f;
+
+        bullets_[i].position = start;
+
+        bullets_[i].velocity =
+        {
+            direction.x * speed,
+            direction.y * speed
+        };
+
+        bullets_[i].radius = 8.0f;
+        bullets_[i].isActive = true;
+
+        break;
+    }
+}
+
+
+//========================================================
+// 弾の更新
+//========================================================
+void Blue_Boss::UpdateCageBullets()
+{
+    if (!waterCage_.isActive)
+    {
+        return;
+    }
+
+    for (int i = 0; i < kMaxBullets; i++)
+    {
+        auto& bullet = bullets_[i];
+
+        if (!bullet.isActive)
+        {
+            continue;
+        }
+
+        bullet.position.x += bullet.velocity.x;
+        bullet.position.y += bullet.velocity.y;
+
+        // 檻の中心までの距離
+        float dx =
+            bullet.position.x - waterCage_.position.x;
+
+        float dy =
+            bullet.position.y - waterCage_.position.y;
+
+        float distance = sqrtf(dx * dx + dy * dy);
+
+        // 中心に到達したら弾を消す
+        if (distance <= 10.0f)
+        {
+            bullet.isActive = false;
+        }
+    }
+}
+
+
+//========================================================
+// 水の檻の描画
+//========================================================
+void Blue_Boss::DrawWaterCage(
+    const Camera& camera) const
+{
+    if (!waterCage_.isActive)
+    {
+        return;
+    }
+
+    Vector2 screenPosition =
+        camera.WorldToScreen(waterCage_.position);
+
+    unsigned int color =
+        0x00AAFF00u |
+        static_cast<unsigned int>(waterCage_.alpha);
+
+    // 水の檻の内部
+    Novice::DrawEllipse(
+        static_cast<int>(screenPosition.x),
+        static_cast<int>(screenPosition.y),
+        static_cast<int>(waterCage_.radius),
+        static_cast<int>(waterCage_.radius),
+        0.0f,
+        0x00AAFF30,
+        kFillModeSolid
+    );
+
+    // 水の檻の外枠
+    Novice::DrawEllipse(
+        static_cast<int>(screenPosition.x),
+        static_cast<int>(screenPosition.y),
+        static_cast<int>(waterCage_.radius),
+        static_cast<int>(waterCage_.radius),
+        0.0f,
+        color,
+        kFillModeWireFrame
+    );
+
+    // 周囲の敵の描画
+    for (int i = 0; i < kCageEnemyCount; i++)
+    {
+        if (!cageEnemies_[i].isActive)
+        {
+            continue;
+        }
+
+        Vector2 enemyScreenPosition =
+            camera.WorldToScreen(
+                cageEnemies_[i].position
+            );
+
+        Novice::DrawEllipse(
+            static_cast<int>(enemyScreenPosition.x),
+            static_cast<int>(enemyScreenPosition.y),
+            static_cast<int>(cageEnemies_[i].radius),
+            static_cast<int>(cageEnemies_[i].radius),
+            0.0f,
+            0x0088FFFF,
+            kFillModeSolid
+        );
+    }
+}
