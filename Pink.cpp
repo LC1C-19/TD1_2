@@ -243,6 +243,7 @@ void Pink::UpdateState(Vector2 playerPosition) {
 	case State::Stunned:
 		//バリア破壊後、3秒停止
 		if (state_.timer >= 180) {
+			barrier_.hasActivated = false;
 			ChangeState(State::Hover);
 		}
 		break;
