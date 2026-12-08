@@ -15,6 +15,8 @@ Pink::Pink() {
 }
 
 void Pink::Update(Vector2 playerPosition) {
+	animationFrame_ = (animationFrame_ + 1) %
+		(GameSprites::pinkBoss.frameCount * kFramesPerPose);
 
 	UpdateMagma();
 
@@ -35,6 +37,15 @@ void Pink::Draw(const Camera& camera) {
 	DrawAttack(camera);
 	DrawBarrier(camera);
 	DrawMagma(camera);
+}
+
+void Pink::DrawBody(Vector2 screen, int drawRadius)const {
+	const float diameter = drawRadius * 2.0f;
+	const int frame = animationFrame_ / kFramesPerPose;
+
+	GameSprites::pinkBoss.Draw(
+		screen, { diameter,diameter }, 0.0f, frame
+	);
 }
 
 void Pink::SpawnMagma() {
@@ -387,7 +398,7 @@ void Pink::DrawFloatingObjects(const Camera& camera) const {
 	for (const auto& object : floatingObjects_) {
 		const Vector2 screen = camera.WorldToScreen(object.position);
 
-		GameSprites::rock.Draw(screen, { 32.0f, 32.0f }, rotation);
+		GameSprites::rock.Draw(screen, { 64.0f, 64.0f }, rotation);
 	}
 }
 

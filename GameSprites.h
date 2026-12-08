@@ -39,6 +39,7 @@ namespace GameSprites {
 	};
 
 	inline Sprite rock{ "./Resources/Images/rock.png", 32, 32 };
+	inline Sprite pinkBoss{ "./Resources/Images/BossReD1.png",64,64,6 };
 	inline Sprite fire{ "./Resources/Images/fire.png", 64, 64, 3 };
 	inline Sprite flyMagma{ "./Resources/Images/flyMagma.png", 32, 32, 2 };
 	inline Sprite landingMagma{ "./Resources/Images/landingMagma.png", 32, 32, 2 };
@@ -65,7 +66,7 @@ namespace GameSprites {
 			&rock, &fire, &flyMagma, &landingMagma, &barrierObject,
 			&windBullet, &windBlade, &tornado, &enemyBullet, &playerBullet,
 			&practiceDummy, &qtePanel, &commandArrow, &buttonA, &buttonB, &buttonX, &buttonY,
-			&keyI, &keyJ, &keyK, &keyL
+			&keyI, &keyJ, &keyK, &keyL,&pinkBoss
 		};
 
 		for (Sprite* sprite : sprites) {

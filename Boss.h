@@ -54,7 +54,7 @@ protected:
 	);
 
 	void SetPosition(Vector2 positoin);
-	
+	virtual void DrawBody(Vector2 screen, int drawRadius) const;
 
 private:
 	void Warp();

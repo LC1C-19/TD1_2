@@ -124,9 +124,6 @@ void Title::Update(const InputManager& input)
 	}
 }
 
-
-
-
 void Title::DrawMainMenu()const
 {
 	int cursorY = 363;
@@ -207,7 +204,6 @@ void Title::Draw() const
 		break;
 	}
 }
-
 
 void Title::DrawTutorialBackground() const
 {

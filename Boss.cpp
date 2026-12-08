@@ -216,14 +216,7 @@ void Boss::Draw(const Camera& camera)
 	}
 	const int drawRadius = static_cast<int>(radius_ * scale);
 
-	Novice::DrawEllipse(
-		static_cast<int>(bossScreenPosition.x),
-		static_cast<int>(bossScreenPosition.y),
-		drawRadius, drawRadius,
-		0.0f,
-		RED,
-		kFillModeSolid
-	);
+	DrawBody(bossScreenPosition, drawRadius);
 
 
 	for (int i = 0; i < kMaxBullets; i++)
@@ -235,10 +228,17 @@ void Boss::Draw(const Camera& camera)
 
 		const Bullet& bullet = bullets_[i];
 		const Vector2 screen = camera.WorldToScreen(bullet.position);
-		const float diameter = bullet.radius * 2.0f;
+		const float diameter = bullet.radius * 4.0f;
 		const float angle = std::atan2(bullet.velocity.y, bullet.velocity.x);
 		GameSprites::enemyBullet.Draw(screen, { diameter, diameter }, angle);
 	}
+}
+
+void Boss::DrawBody(Vector2 screen, int drawRadius)const {
+	Novice::DrawEllipse(
+		static_cast<int>(screen.x), static_cast<int>(screen.y),
+		drawRadius, drawRadius, 0.0f, RED, kFillModeSolid
+	);
 }
 
 bool Boss::CheckBulletHit(

@@ -49,7 +49,7 @@ private:
 	};
 
 	static const int kBarrierObjectCount = 4;
-	static const int kBarrierObjectRadius = 24;
+	static const int kBarrierObjectRadius = 36;
 	//バリアを管理する構造体
 	struct BarrierData {
 		int hp = 0;
@@ -102,7 +102,9 @@ private:
 	void DrawFlame(const Camera& camera, bool isWarning) const;
 	void StartLiftObjects();
 	void DrawFloatingObjects(const Camera& camera)const;
+	void DrawBody(Vector2 screen, int drawRadius)const override;
 
+	static const int kFramesPerPose = 8;
 	static const int kObjectCount = 3;
 	static const int kMaxMagma = 30;
 	static constexpr float kFlameRange = 240.0f;
@@ -110,6 +112,7 @@ private:
 
 	FloatingObject floatingObjects_[kObjectCount] = {};
 	float flameAngle_ = 0.0f;
+	int animationFrame_ = 0;
 	int GetBarrierBaseRadius() const;
 
 	FlameCircle GetFlameCircle(int row, int Iane) const;
