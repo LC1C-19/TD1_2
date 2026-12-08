@@ -122,7 +122,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		camera.Initialize(bossWidth, bossHeight);
 		currentBoss = bossType;
 		currentSceen = BOSS;
-	};
+		};
 
 	const auto returnToPlay = [&]() {
 		qte.Reset();
@@ -131,7 +131,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		player.SetPosition({ mapWidth * 0.5f, mapHeight * 0.5f });
 		camera.Initialize(mapWidth, mapHeight);
 		currentSceen = PLAY;
-	};
+		};
 
 	// ウィンドウの×ボタンが押されるまでループ
 	while (Novice::ProcessMessage() == 0 && isRunning) {
@@ -163,14 +163,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 		if (input.IsKeyTrigger(DIK_ESCAPE) ||
-		input.IsButtonTrigger(XINPUT_GAMEPAD_BACK))
+			input.IsButtonTrigger(XINPUT_GAMEPAD_BACK))
 		{
 			if (currentSceen == PLAY || currentSceen == BOSS)
 			{
 				previousScene = currentSceen;
 				currentSceen = MENU;
-			}
-			else if (currentSceen == MENU)
+			} else if (currentSceen == MENU)
 			{
 				currentSceen = previousScene;
 			}
@@ -183,39 +182,33 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		{
 			//SPACEかAボタンを押したら
 			title.Update(input);
-				if (title.isTutorial())
-				{
-					qte.Reset();
-					currentBoss = BossType::Tutorial;
-					currentSceen = BOSS;
-					break;
-				}
-				else if (title.isStart())
-				{
-					selectedMode = title.GetMode();
-					isPinkDefeated = false;
-					isBlueDefeated = false;
-					isGreenDefeated = false;
-					player.Initialize();
-					qte.Reset();
-					camera.Initialize(
-						static_cast<float>(map.GetWidth()),
-						static_cast<float>(map.GetHeight())
-					);
-
-					isBlueDefeated = false;
-					isPinkDefeated = false;
-					isGreenDefeated = false;
-
-					currentSceen = PLAY;
-				}
-				else if (title.isExit())
-				{
-					isRunning = false;
-				}
-
-				title.Draw();
+			if (title.isTutorial())
+			{
+				qte.Reset();
+				currentBoss = BossType::Tutorial;
+				currentSceen = BOSS;
 				break;
+			} else if (title.isStart())
+			{
+				selectedMode = title.GetMode();
+				isPinkDefeated = false;
+				isBlueDefeated = false;
+				isGreenDefeated = false;
+				player.Initialize();
+				qte.Reset();
+				camera.Initialize(
+					static_cast<float>(map.GetWidth()),
+					static_cast<float>(map.GetHeight())
+				);
+
+				currentSceen = PLAY;
+			} else if (title.isExit())
+			{
+				isRunning = false;
+			}
+
+			title.Draw();
+			break;
 
 		}
 		case PLAY:
@@ -496,8 +489,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 								{ radius, radius }))
 							{
 								player.DeactivateBullet(i);
-							}
-							else if (pink.IsBulletHit(
+							} else if (pink.IsBulletHit(
 								bulletPosition, radius))
 							{
 								// バリア中は本体にダメージを与えない
@@ -549,9 +541,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				{
 					retrySelected = true;
 					currentSceen = GAME_OVER;
-				}
-
-				else if (pink.IsDead())
+				} else if (pink.IsDead())
 				{
 					isPinkDefeated = true;
 					returnToPlay();
@@ -565,24 +555,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			case BossType::Green:
 			{
-#pragma region GreenBoss
-				// QTE中
-				if (qte.IsPlaying())
-				{
+				// プレイヤー更新
+				if (qte.IsPlaying()) {
 					qte.Update(input);
-
-					if (qte.IsSuccess() || qte.IsFailed())
-					{
-						green.TakeDamage(qte.GetDamage());
+					if (qte.IsSuccess() || qte.IsFailed()) {
 						qte.Reset();
 					}
-				}
-				// 通常戦闘中
-				else
-				{
-					// プレイヤー更新
+				} else {
 					player.Update(input, map);
-
 					// 移動範囲の制限
 					player.ClampToArea(
 						static_cast<float>(Map::GetBossWidth()),
@@ -599,108 +579,35 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					// ボス更新
 					green.Update(playerPosition);
 
-					// 攻撃前のブレイク状態を保存
-					const bool wasStunned = green.IsStunned();
-
-					//==============================
-// プレイヤーのA攻撃
-//==============================
+					// プレイヤーのA攻撃
 					if (player.IsAttackActive() &&
 						!player.HasAttackHit())
 					{
-						const Vector2 size =
-							player.GetAttackSize();
+						const Vector2 size = player.GetAttackSize();
 
 						const Vector2 halfSize = {
 							size.x / 2.0f,
 							size.y / 2.0f
 						};
 
-						// 植物への攻撃
-						if (green.TryBreakPlant(
+						if (green.TryHitBody(
 							player.GetAttackPosition(),
-							halfSize))
-						{
-							player.SetAttackHit();
-						}
-						// ボス本体への攻撃
-						else if (!green.IsPlantActive() &&
-							green.TryHitBody(
-								player.GetAttackPosition(),
-								halfSize,
-								player.GetAttackDamage()))
+							halfSize,
+							player.GetAttackDamage()))
 						{
 							player.SetAttackHit();
 						}
 					}
 
-					//==============================
-					// プレイヤーのB攻撃
-					//==============================
-					for (int i = 0; i < player.GetMaxBullets(); i++)
-					{
-						// 使用していない弾は無視
-						if (!player.IsBulletActive(i))
-						{
-							continue;
-						}
-
-						const Vector2 bulletPosition =
-							player.GetBulletPosition(i);
-
-						const float radius =
-							player.GetBulletRadius(i);
-
-						// 植物への攻撃
-						if (green.TryBreakPlant(
-							bulletPosition,
-							{ radius, radius }))
-						{
-							player.DeactivateBullet(i);
-						}
-						// ボス本体への攻撃
-						else if (green.IsBulletHit(
-							bulletPosition,
-							radius))
-						{
-							if (!green.IsPlantActive())
-							{
-								green.TakeDamage(
-									player.GetBulletDamage(i)
-								);
-							}
-
-							player.DeactivateBullet(i);
-						}
+					const bool greenHit = green.IsAttackHit(playerPosition, playerHalfSize);
+					if (greenHit) {
+						Novice::ScreenPrintf(500, 100, "Green Hit");
 					}
-
-					// Greenの固有攻撃判定
-					if (green.IsAttackHit(
-						playerPosition,
-						playerHalfSize))
-					{
-						player.TakeDamage(1);
-					}
-
-					// 共通弾の当たり判定
-					if (green.CheckBulletHit(
-						playerPosition,
-						playerSize))
-					{
-						player.TakeDamage(1);
-					}
-
-					// ↓ここから追加
-					// ブレイクした瞬間にQTE開始
-					if (!wasStunned &&
-						green.IsStunned() &&
-						!green.IsDead() &&
-						player.GetHp() > 0)
-					{
+					if (!green.IsDefeated() && green.FinishDashGimmick(greenHit)) {
 						qte.Start(selectedMode);
 					}
-
 				}
+
 
 				// カメラ更新
 				camera.Update(player.GetPosition());
@@ -710,9 +617,6 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				map.DebugBoss(camera);
 				green.Draw(camera);
 				player.Draw(camera);
-				green.DrawHpGauge();
-
-				// QTEを一番手前に描画
 				qte.Draw();
 
 				// デバッグ表示

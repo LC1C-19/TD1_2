@@ -16,6 +16,7 @@ public:
 	bool IsDefeated() const;
 	bool IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize) const;
 	bool TryHitBody(Vector2 attackCenter, Vector2 attackHalfSize, int damage);
+	bool FinishDashGimmick(bool hit);
 
 	// 植物への攻撃判定
 	bool TryBreakPlant(
@@ -37,6 +38,7 @@ private:
 		Tornado,
 		Dash,
 		WindBlade,
+		WaitForWindBlades,
 		RootWarning,
 		RootSpike,
 		VineWarning,
@@ -76,6 +78,9 @@ private:
 	int GetWindBladeFrame()const;
 	bool IsWindBladeActive()const;
 	Vector2 GetWindBladePosition(float sideOffset)const;
+
+	int remainingDashes_ = 0;
+	bool wasHitDuringDashGimmick_ = false;;
 
 	void DrawVine(const Camera& camera)const;
 	void UpdateWindBladeTrail();

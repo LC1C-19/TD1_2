@@ -155,7 +155,7 @@ void Title::DrawMainMenu()const
 
 void Title::DrawModeSelect() const
 {
-	const int cursorY = selectedMode_ == QTE_BEGINNER ? 88 : 468;
+	const int cursorY = selectedMode_ == QTE_BEGINNER ? 232 : 600;
 	Novice::DrawBox(288, cursorY, 16, 16, 0.0f, WHITE, kFillModeSolid);
 	Novice::ScreenPrintf(400, 680, "SPACE / A: Select    ESC / B: Back");
 }
