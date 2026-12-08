@@ -392,36 +392,36 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					const bool wasBarrierActive =
 						pink.IsBarrierActive();
 
-			// 拘束されていない場合のみプレイヤーを更新
-			if (!blue_boss.IsPlayerCaptured())
-			{
-				player.Update(input, map);
-			}
+					// 拘束されていない場合のみプレイヤーを更新
+					if (!blue_boss.IsPlayerCaptured())
+					{
+						player.Update(input, map);
+					}
 
-			// ボスマップの外に出ないようにする
-			player.ClampToArea(
-				static_cast<float>(kBossMapWidth * kTileSize),
-				static_cast<float>(kBossMapHeight * kTileSize)
-			);
+					// ボスマップの外に出ないようにする
+					player.ClampToArea(
+						static_cast<float>(kBossMapWidth * kTileSize),
+						static_cast<float>(kBossMapHeight * kTileSize)
+					);
 
-			// 青ボスの更新
-			blue_boss.Update(player.GetPosition());
+					// 青ボスの更新
+					blue_boss.Update(player.GetPosition());
 
-			// 拘束中は水の檻の中心に固定する
-			if (blue_boss.IsPlayerCaptured())
-			{
-				player.SetPosition(
-					blue_boss.GetCagePosition()
-				);
-			}
+					// 拘束中は水の檻の中心に固定する
+					if (blue_boss.IsPlayerCaptured())
+					{
+						player.SetPosition(
+							blue_boss.GetCagePosition()
+						);
+					}
 
-			// カメラ更新
-			camera.Update(player.GetPosition());
+					// カメラ更新
+					camera.Update(player.GetPosition());
 
-			// 描画処理
-			map.DebugBoss(camera);
-			blue_boss.Draw(camera);
-			player.Draw(camera);
+					// 描画処理
+					map.DebugBoss(camera);
+					blue_boss.Draw(camera);
+					player.Draw(camera);
 					//==============================
 					// プレイヤーからボスへの攻撃判定
 					//==============================
@@ -438,18 +438,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 							size.y / 2.0f
 						};
 
-			// デバッグ表示
-			if (blue_boss.IsPlayerCaptured())
-			{
-				Novice::ScreenPrintf(
-					10, 150, "CAPTURED"
-				);
-			}
+						// デバッグ表示
+						if (blue_boss.IsPlayerCaptured())
+						{
+							Novice::ScreenPrintf(
+								10, 150, "CAPTURED"
+							);
+						}
 
-			Novice::ScreenPrintf(
-				10, 200,
-				"DPAD LEFT : BEGINNER"
-			);
+						Novice::ScreenPrintf(
+							10, 200,
+							"DPAD LEFT : BEGINNER"
+						);
 						if (pink.TryBreakBarrierObject(
 							player.GetAttackPosition(),
 							halfSize))
@@ -623,7 +623,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					10, 200,
 					"DPAD LEFT : BEGINNER"
 				);
-			break;
+				break;
 			}
 
 			case BossType::Tutorial:
