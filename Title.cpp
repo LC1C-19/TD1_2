@@ -2,6 +2,7 @@
 
 void Title::LoadResources() {
 	backgroundTextuer_ = Novice::LoadTexture("./Resources/Images/Title.png");
+	modeTexture_ = Novice::LoadTexture("./Resources/Images/SelectMode.png");
 	menuTextures_[SELECT_TUTORIAL] =
 		Novice::LoadTexture("./Resources/Images/PinkMap.png");
 }
@@ -83,15 +84,19 @@ void Title::UpdateMainMenu(const InputManager& input)
 
 void Title::UpdateModeSelect(const InputManager& input)
 {
-	// 左入力
-	if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_LEFT) ||
+	// 上の「初心者」を選ぶ。
+	if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_UP) ||
+		input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_LEFT) ||
+		input.IsKeyTrigger(DIK_UP) || input.IsKeyTrigger(DIK_W) ||
 		input.IsKeyTrigger(DIK_A))
 	{
 		selectedMode_ = QTE_BEGINNER;
 	}
 
-	// 右入力
-	else if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT) ||
+	// 下の「上級者」を選ぶ。
+	else if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_DOWN) ||
+		input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT) ||
+		input.IsKeyTrigger(DIK_DOWN) || input.IsKeyTrigger(DIK_S) ||
 		input.IsKeyTrigger(DIK_D))
 	{
 		selectedMode_ = QTE_ADVANCED;
@@ -150,47 +155,17 @@ void Title::DrawMainMenu()const
 
 void Title::DrawModeSelect() const
 {
-	int cursorX = 0;
-
-	switch (selectedMode_)
-	{
-	case QTE_BEGINNER:
-		cursorX = 350;
-		break;
-
-	case QTE_ADVANCED:
-		// 上級者側のX座標
-		cursorX = 850;
-		break;
-	}
-
-	// カーソルの描画
-	Novice::DrawBox(
-		cursorX, 490,
-		30, 30, 0.0f, WHITE, kFillModeSolid
-	);
-	// 文字の描画
-	// タイトル
-	Novice::ScreenPrintf(550, 150, "SELECT MODE");
-
-	// 初心者
-	Novice::ScreenPrintf(350, 330, "BEGINNER");
-	Novice::ScreenPrintf(330, 380, "BUTTON COMMAND");
-
-	// 上級者
-	Novice::ScreenPrintf(850, 330, "ADVANCED");
-	Novice::ScreenPrintf(830, 380, "STICK COMMAND");
-
-	// 操作説明
-	Novice::ScreenPrintf(500, 600, "A : SELECT");
-	Novice::ScreenPrintf(700, 600, "B : BACK");
-
+	const int cursorY = selectedMode_ == QTE_BEGINNER ? 88 : 468;
+	Novice::DrawBox(288, cursorY, 16, 16, 0.0f, WHITE, kFillModeSolid);
+	Novice::ScreenPrintf(400, 680, "SPACE / A: Select    ESC / B: Back");
 }
 
 
 void Title::Draw() const
 {
-	if (backgroundTextuer_ >= 0) {
+	if (state_ == MODE_SELECT && modeTexture_ >= 0) {
+		Novice::DrawSprite(0, 0, modeTexture_, 1.0f, 1.0f, 0.0f, WHITE);
+	} else if (backgroundTextuer_ >= 0) {
 		Novice::DrawSprite(0, 0, backgroundTextuer_, 1.0f, 1.0f, 0.0f, WHITE);
 	}
 	switch (state_)
