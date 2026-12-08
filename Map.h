@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameConfig.h"
+#include "Vector2.h"
 
 class Camera;
 
@@ -10,6 +11,12 @@ public:
     void Initialize();
 
     void Draw(const Camera& camera) const;
+    void DrawPlay(
+        const Camera& camera, bool pinkDefeated, bool blueDefeated, bool greenDefeated
+    ) const;
+    bool IsAtPinkEntrance(Vector2 position) const;
+    bool IsAtBlueEntrance(Vector2 position) const;
+    bool IsAtGreenEntrance(Vector2 position) const;
     void DrawBoss(const Camera& camera) const;
     void Debug(const Camera& camera)const;
     void DebugBoss(const Camera& camera)const;

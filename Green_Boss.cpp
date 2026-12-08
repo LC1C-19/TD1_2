@@ -209,7 +209,9 @@ void Green::TakeDamage(int damage)
 	Heal(healAmount);
 }
 
-
+bool Green::IsDefeated() const {
+	return hp_ <= 0;
+}
 
 bool Green::TryHitBody(
 	Vector2 attackCenter, Vector2 attackHalfSize, int damage

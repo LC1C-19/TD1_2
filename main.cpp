@@ -97,6 +97,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	bool isGreenDefeated = false;
 	bool isBlueDefeated = false;
 
+	const auto returnToPlay = [&]() {
+		qte.Reset();
+		const float mapWidth = static_cast<float>(Map::GetWidth());
+		const float mapHeight = static_cast<float>(Map::GetHeight());
+		player.SetPosition({ mapWidth * 0.5f, mapHeight * 0.5f });
+		camera.Initialize(mapWidth, mapHeight);
+		currentSceen = PLAY;
+	};
+
 	// ウィンドウの×ボタンが押されるまでループ
 	while (Novice::ProcessMessage() == 0 && isRunning) {
 		// フレームの開始
@@ -155,6 +164,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				else if (title.isStart())
 				{
 					selectedMode = title.GetMode();
+					isPinkDefeated = false;
+					isBlueDefeated = false;
+					isGreenDefeated = false;
 					player.Initialize();
 					qte.Reset();
 					camera.Initialize(
@@ -201,11 +213,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				playerTileX, playerTileY
 			);
 
-			//ピンク
-			if (playerTileX >= kMapWidth - 4 &&
-				playerTileY <= 4 &&
-				!isPinkDefeated)
-			{
+
+			if (!isPinkDefeated && map.IsAtPinkEntrance(PlayerPosition)) {
 				camera.Initialize(
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
@@ -222,12 +231,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				break;
 
 			}
-
-			//青
-			if (playerTileX >= kMapWidth - 4 &&
-				playerTileY >= kMapHeight - 4 &&
-				!isBlueDefeated)
-			{
+			if (!isBlueDefeated && map.IsAtBlueEntrance(PlayerPosition)) {
 				camera.Initialize(
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
@@ -246,12 +250,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			}
 
-
-			//緑
-			if (playerTileX <= 4 &&
-				playerTileY >= kMapHeight - 4&&
-				!isGreenDefeated) 
-			{
+			if (!isGreenDefeated && map.IsAtGreenEntrance(PlayerPosition)) {
 				camera.Initialize(
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
@@ -271,7 +270,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			camera.Update(player.GetPosition());
 
 			player.Debug();
-			map.Debug(camera);
+			map.DrawPlay(camera, isPinkDefeated, isBlueDefeated, isGreenDefeated);
 			player.Draw(camera);
 
 			break;
@@ -566,24 +565,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				else if (pink.IsDead())
 				{
 					isPinkDefeated = true;
-
-					qte.Reset();
-
-					// 通常マップ用のカメラに戻す
-					camera.Initialize(
-						static_cast<float>(map.GetWidth()),
-						static_cast<float>(map.GetHeight())
-					);
-
-					// 通常マップの中央に戻す
-					player.SetPosition({
-						map.GetWidth() / 2.0f,
-						map.GetHeight() / 2.0f
-					});
-
-					camera.Update(player.GetPosition());
-
-					currentSceen = PLAY;
+					returnToPlay();
 				}
 
 
@@ -767,38 +749,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 				Novice::ScreenPrintf(10, 10, "GREEN");
 
-
-
-
-				// ゲームオーバー判定
-				if (player.GetHp() <= 0)
-				{
-					qte.Reset();
-					currentSceen = GAME_OVER;
-				}
-				// ボス撃破判定
-				else if (green.IsDead())
-				{
+				if (green.IsDefeated()) {
 					isGreenDefeated = true;
-
-					qte.Reset();
-
-					// 通常マップ用のカメラに戻す
-					camera.Initialize(
-						static_cast<float>(map.GetWidth()),
-						static_cast<float>(map.GetHeight())
-					);
-
-					// 通常マップの中央に戻す
-					player.SetPosition({
-						map.GetWidth() / 2.0f,
-						map.GetHeight() / 2.0f
-					});
-
-					camera.Update(player.GetPosition());
-
-					currentSceen = PLAY;
+					returnToPlay();
 				}
+
 				break;
 #pragma endregion
 			}

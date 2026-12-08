@@ -12,7 +12,8 @@ public:
 
 	void Update(Vector2 playerPosition);
 	void Draw(const Camera& camera);
-	void TakeDamage(int damage) override;
+	void TakeDamage(int damage);
+	bool IsDefeated() const;
 	bool IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize) const;
 	bool TryHitBody(Vector2 attackCenter, Vector2 attackHalfSize, int damage);
 
