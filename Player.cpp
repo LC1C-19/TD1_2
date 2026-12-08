@@ -5,12 +5,10 @@
 #include <Novice.h>
 #include <math.h>
 
-#include<Xinput.h>
-#pragma comment(lib, "Xinput.lib")
-
 void Player::Initialize()
 {
 	position_ = { 640.0f, 360.0f };
+	size_ = { 48.0f, 48.0f };
 	direction_ = { 0.0f, 1.0f };
 	hp_ = 5;
 	state_ = NORMAL;
@@ -23,10 +21,7 @@ void Player::Initialize()
 	isInvincible_ = false;
 	invincibleTimer_.Reset();
 
-	for (int i = 0; i < kMaxBullets; i++)
-	{
-		bullets_[i] = {};
-	}
+	speed_ = 5.0f;
 }
 
 void Player::Update(const InputManager& input, const Map& map)
