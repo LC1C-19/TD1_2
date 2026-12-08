@@ -1,6 +1,7 @@
 ﻿#include "Boss.h"
 #include "Camera.h"
 #include "Collision.h"
+#include "GameSprites.h"
 
 #include <Novice.h>
 #include <cmath>
@@ -232,18 +233,11 @@ void Boss::Draw(const Camera& camera)
 			continue;
 		}
 
-		Vector2 bulletScreenPosition =
-			camera.WorldToScreen(bullets_[i].position);
-
-		Novice::DrawEllipse(
-			static_cast<int>(bulletScreenPosition.x),
-			static_cast<int>(bulletScreenPosition.y),
-			static_cast<int>(bullets_[i].radius),
-			static_cast<int>(bullets_[i].radius),
-			0.0f,
-			WHITE,
-			kFillModeSolid
-		);
+		const Bullet& bullet = bullets_[i];
+		const Vector2 screen = camera.WorldToScreen(bullet.position);
+		const float diameter = bullet.radius * 2.0f;
+		const float angle = std::atan2(bullet.velocity.y, bullet.velocity.x);
+		GameSprites::enemyBullet.Draw(screen, { diameter, diameter }, angle);
 	}
 }
 

@@ -4,9 +4,10 @@
 
 enum Select
 {
-	SELECT_TUTORIAL,
 	SELECT_START,
+	SELECT_TUTORIAL,
 	SELECT_EXIT,
+	SELECT_COUNT,
 };
 
 enum TitleState
@@ -21,6 +22,8 @@ public:
 	void Initialize();
 	void Update(const InputManager& input);
 	void Draw()const;
+	void DrawTutorialBackground() const;
+	void LoadResources();
 	QTEMode GetMode() const;
 
 	bool isTutorial()const;
@@ -29,6 +32,8 @@ public:
 
 private:
 	int selectMenu_;
+	int backgroundTextuer_ = -1;
+	int menuTextures_[SELECT_COUNT] = { -1,-1,-1 };
 	bool isTutorial_;
 	bool isStart_;
 	bool isExit_;

@@ -120,10 +120,7 @@ private:
     const float buttonCenterY_ = 570.0f;
     const float buttonDistance_ = 60.0f;
     const int buttonRadius_ = 25;
-
-    //画像
-    int arrowTexture_;
-    float arrowScale_;
+    bool useKeyboardIcons_ = true;
 
     // 前フレームの方向
     QTECommand previousDirection_;

@@ -3,6 +3,7 @@
 #include "Boss.h"
 #include "GameTimer.h"
 #include "Collision.h"
+#include "GameSprites.h"
 
 #include <Novice.h>
 #include <cstdlib>
@@ -67,7 +68,6 @@ void Pink::SpawnMagma() {
 		}
 	}
 }
-
 
 void Pink::ChangeState(State nextState) {
 	state_.current = nextState;
@@ -181,7 +181,7 @@ void Pink::UpdateState(Vector2 playerPosition) {
 	{
 		const float angle = TurnToward(
 			std::atan2(beam_.direction.y, beam_.direction.x),
-			GetPosition(), playerPosition, 0.010f
+			GetPosition(), playerPosition, 0.013f
 		);
 
 		beam_.direction = { std::cos(angle),std::sin(angle) };
@@ -387,11 +387,7 @@ void Pink::DrawFloatingObjects(const Camera& camera) const {
 	for (const auto& object : floatingObjects_) {
 		const Vector2 screen = camera.WorldToScreen(object.position);
 
-		Novice::DrawBox(
-			static_cast<int>(screen.x) - 13,
-			static_cast<int>(screen.y) - 13,
-			26, 26, rotation, 0xBD7CFFFF, kFillModeSolid
-		);
+		GameSprites::rock.Draw(screen, { 32.0f, 32.0f }, rotation);
 	}
 }
 
@@ -426,14 +422,8 @@ void Pink::DrawBarrier(const Camera& camera) {
 		const Vector2 screen =
 			camera.WorldToScreen(GetBarrierObjectPosition(i));
 
-		Novice::DrawEllipse(
-			static_cast<int>(screen.x),
-			static_cast<int>(screen.y),
-			kBarrierObjectRadius,
-			kBarrierObjectRadius,
-			0.0f, 0xFF66FFFF,
-			kFillModeSolid
-		);
+		const float diameter = kBarrierObjectRadius * 2.0f;
+		GameSprites::barrierObject.Draw(screen, { diameter, diameter });
 	}
 
 	Novice::ScreenPrintf(
@@ -469,24 +459,15 @@ void Pink::DrawFlame(const Camera& camera, bool isWarning) const {
 		return;
 	}
 
-	for (int row = 1; row <= 9; ++row)
-	{
-		for (int lane = -2; lane <= 2; ++lane)
-		{
-			const FlameCircle flame = GetFlameCircle(row, lane);
-			const Vector2 screen = camera.WorldToScreen(flame.position);
-
-			Novice::DrawEllipse(
-				static_cast<int>(screen.x),
-				static_cast<int>(screen.y),
-				flame.radius,
-				flame.radius,
-				0.0f,
-				lane == 0 ? 0xFFCC33FF : 0xFF5511FF,
-				kFillModeSolid
-			);
-		}
-	}
+	const Vector2 origin = GetPosition();
+	const float distance = kFlameRange * 0.5f;
+	const Vector2 center = camera.WorldToScreen({
+		origin.x + std::cos(flameAngle_) * distance,
+		origin.y + std::sin(flameAngle_) * distance
+	});
+	const float width = kFlameRange + 36.0f;
+	const float height = 2.0f * (kFlameRange * std::tan(kFlameHalfAngle) + 24.0f);
+	GameSprites::fire.Draw(center, { width, height }, flameAngle_, state_.timer / 6);
 }
 
 Pink::FlameCircle Pink::GetFlameCircle(int row, int lane) const
@@ -681,72 +662,26 @@ void Pink::UpdateMagma() {
 }
 
 void Pink::DrawMagma(const Camera& camera) {
-	for (int i = 0;i < kMaxMagma;i++) {
-		if (!magma_[i].IsActive) {
+	for (const auto& magma : magma_) {
+		if (!magma.IsActive) {
 			continue;
 		}
 
-		Vector2 screenPosition =
-			camera.WorldToScreen(
-				magma_[i].position
+		const Vector2 screen = camera.WorldToScreen(magma.position);
+		if (!magma.Islanded) {
+			const float diameter = magma.radius * 2.0f;
+			GameSprites::flyMagma.Draw(
+				screen, { diameter, diameter }, 0.0f, magma.flightFrame / 6
 			);
-
-		if (!magma_[i].Islanded) {
-			// 飛行中のマグマ
-			Novice::DrawEllipse(
-				static_cast<int>(screenPosition.x),
-				static_cast<int>(screenPosition.y),
-				static_cast<int>(magma_[i].radius),
-				static_cast<int>(magma_[i].radius),
-				0.0f,
-				0xFF4400FF,
-				kFillModeSolid
-			);
-
-			// 中心の黄色い部分
-			Novice::DrawEllipse(
-				static_cast<int>(screenPosition.x),
-				static_cast<int>(screenPosition.y),
-				static_cast<int>(
-					magma_[i].radius / 2.0f
-					),
-				static_cast<int>(
-					magma_[i].radius / 2.0f
-					),
-				0.0f,
-				0xFFFF00FF,
-				kFillModeSolid
-			);
+			continue;
 		}
-		else {
-			// 着弾後のマグマ
-			int pulse =
-				magma_[i].remainTimer.GetRemaining() % 20;
 
-			int radius =
-				static_cast<int>(
-					magma_[i].radius
-					) + pulse / 4;
-
-			Novice::DrawEllipse(
-				static_cast<int>(screenPosition.x),
-				static_cast<int>(screenPosition.y),
-				radius,
-				radius / 2,
-				0.0f,
-				0xFF3300FF,
-				kFillModeSolid
-			);
-
-			Novice::DrawEllipse(
-				static_cast<int>(screenPosition.x),
-				static_cast<int>(screenPosition.y),
-				radius / 2,
-				radius / 4,
-				0.0f,
-				0xFFAA00FF,
-				kFillModeSolid
-			);
-		}
+		const int pulse = magma.remainTimer.GetRemaining() % 20;
+		const int radius = static_cast<int>(magma.radius) + pulse / 4;
+		GameSprites::landingMagma.Draw(
+			screen,
+			{ static_cast<float>(radius * 2), static_cast<float>((radius / 2) * 2) },
+			0.0f, magma.remainTimer.GetElapsed() / 8
+		);
 	}
 }
