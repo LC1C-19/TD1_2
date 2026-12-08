@@ -62,6 +62,8 @@ void Green::Update(Vector2 playerPosition) {
 				timer_.Start(kTornadoFrames);
 				break;
 			case 2:
+				remainingDashes_ = 5;
+				wasHitDuringDashGimmick_ = false;
 				StartDash();
 				break;
 			case 3:
@@ -99,9 +101,23 @@ void Green::Update(Vector2 playerPosition) {
 		case State::Tornado:
 		case State::RootSpike:
 		case State::VineBind:
-		case State::WindBlade:
 			state_ = State::Hover;
 			timer_.Start(kHoverFrames);
+			break;
+		case State::WindBlade:
+			if (remainingDashes_ > 0) {
+				--remainingDashes_;
+				const Vector2 origin = GetPosition();
+				windAngle_ = std::atan2(
+					playerPosition.y - origin.y,
+					playerPosition.x - origin.x
+				);
+				StartDash();
+			} else {
+				state_ = State::WaitForWindBlades;
+			}
+			break;
+		case State::WaitForWindBlades:
 			break;
 		}
 	}
@@ -209,7 +225,9 @@ void Green::TakeDamage(int damage)
 	Heal(healAmount);
 }
 
-
+bool Green::IsDefeated() const {
+	return hp_ <= 0;
+}
 
 bool Green::TryHitBody(
 	Vector2 attackCenter, Vector2 attackHalfSize, int damage
@@ -419,6 +437,7 @@ bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
 			playerPosition, playerHalfSize, GetPosition(), { 30.0f,30.0f }
 		);
 	case State::WindBlade:
+	case State::WaitForWindBlades:
 		return false;
 	case State::RootSpike:
 		return collision::IntersectsBoxEllipse(
@@ -438,10 +457,28 @@ bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
 	return false;
 }
 
-void Green::DrawPlants(const Camera& camera) const
-{
-	if (!isPlantActive_)
-	{
+bool Green::FinishDashGimmick(bool hit) {
+	if (state_ != State::Dash &&
+		state_ != State::WindBlade &&
+		state_ != State::WaitForWindBlades) {
+		return false;
+	}
+	wasHitDuringDashGimmick_ |= hit;
+	if (state_ != State::WaitForWindBlades) {
+		return false;
+	}
+	for (const WindBladeMark& mark : windBladeMarks_) {
+		if (!mark.life.IsFinished()) {
+			return false;
+		}
+	}
+	state_ = State::Hover;
+	timer_.Start(kHoverFrames);
+	return !wasHitDuringDashGimmick_;
+}
+
+void Green::DrawPlants(const Camera& camera) const {
+	if (!hasSummonedPlant_) {
 		return;
 	}
 

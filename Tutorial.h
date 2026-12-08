@@ -1,10 +1,19 @@
 #pragma once
 
+#include "Camera.h"
+
 class InputManager;
+class Map;
+class Player;
 class QTESystem;
 
 class Tutorial {
 public:
-	bool Update(const InputManager& input, QTESystem& qte);
-	void Draw(const QTESystem& qte)const;
+	void Initialize(Player& player, QTESystem& qte);
+	bool Update(const InputManager& input, const Map& map, Player& player, QTESystem& qte);
+	void Draw(const Player& player, const QTESystem& qte) const;
+
+private:
+	Camera camera_;
+	bool hasHitPracticeDummy_ = false;
 };

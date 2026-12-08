@@ -33,6 +33,7 @@ public:
 private:
 	int selectMenu_;
 	int backgroundTextuer_ = -1;
+	int modeTexture_ = -1;
 	int menuTextures_[SELECT_COUNT] = { -1,-1,-1 };
 	bool isTutorial_;
 	bool isStart_;

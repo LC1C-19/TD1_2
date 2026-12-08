@@ -1,57 +1,100 @@
 #include "Tutorial.h"
-#include "inputManager.h"
-#include "QTESystem.h"
+#include "Collision.h"
 #include "GameSprites.h"
+#include "inputManager.h"
+#include "Player.h"
+#include "QTESystem.h"
 
 #include <Novice.h>
 
-bool Tutorial::Update(const InputManager& input, QTESystem& qte) {
+namespace {
+	constexpr Vector2 kPlayerStart{ 545.0f, 560.0f };
+	constexpr Vector2 kDummyPosition{ 760.0f, 560.0f };
+	constexpr Vector2 kDummySize{ 80.0f, 80.0f };
+	constexpr Vector2 kDummyHitRadius{ 30.0f, 30.0f };
+	constexpr float kPracticeWidth = static_cast<float>(kWindowWidth);
+	constexpr float kPracticeHeight = static_cast<float>(kWindowHeight);
+}
+
+void Tutorial::Initialize(Player& player, QTESystem& qte) {
+	hasHitPracticeDummy_ = false;
+	qte.Reset();
+	player.Initialize();
+	player.SetPosition(kPlayerStart);
+	camera_.Initialize(kPracticeWidth, kPracticeHeight);
+}
+
+bool Tutorial::Update(const InputManager& input, const Map& map, Player& player, QTESystem& qte) {
 	if (qte.IsPlaying()) {
 		qte.Update(input);
 		return false;
 	}
-	if (!input.IsKeyTrigger(DIK_SPACE) &&
-		!input.IsButtonTrigger(XINPUT_GAMEPAD_A)) {
+
+	if (qte.IsSuccess() || qte.IsFailed()) {
+		if (!input.IsKeyTrigger(DIK_SPACE) && !input.IsButtonTrigger(XINPUT_GAMEPAD_A)) {
+			return false;
+		}
+
+		if (qte.GetMode() == QTE_ADVANCED) {
+			return true;
+		}
+
+		qte.Start(QTE_ADVANCED);
 		return false;
 	}
-	const bool hasResult = qte.IsSuccess() || qte.IsFailed();
 
-	if (!hasResult) {
-		qte.Start(QTE_BEGINNER);
-	} else if (qte.GetMode() == QTE_BEGINNER) {
-		qte.Start(QTE_ADVANCED);
-	} else {
-		return true;
+	player.Update(input, map);
+	player.ClampToArea(kPracticeWidth, kPracticeHeight);
+
+	if (hasHitPracticeDummy_) {
+		// 攻撃判定の表示が終わってから次の練習へ移る。
+		if (!player.IsAttackActive()) {
+			qte.Start(QTE_BEGINNER);
+		}
+		return false;
 	}
+
+	if (!player.IsAttackActive() || player.HasAttackHit()) {
+		return false;
+	}
+
+	const Vector2 attackSize = player.GetAttackSize();
+	const Vector2 attackHalfSize = { attackSize.x * 0.5f, attackSize.y * 0.5f };
+	if (collision::IntersectsBoxEllipse(
+		player.GetAttackPosition(), attackHalfSize, kDummyPosition, kDummyHitRadius
+	)) {
+		player.SetAttackHit();
+		hasHitPracticeDummy_ = true;
+	}
+
 	return false;
 }
 
-void Tutorial::Draw(const QTESystem& qte) const {
-    const bool isBeginner = qte.GetMode() == QTE_BEGINNER;
+void Tutorial::Draw(const Player& player, const QTESystem& qte) const {
+	GameSprites::practiceDummy.Draw(camera_.WorldToScreen(kDummyPosition), kDummySize);
+	player.Draw(camera_);
 
-    Novice::ScreenPrintf(
-        470, 70, isBeginner ? "1 / 2  BEGINNER" : "2 / 2  ADVANCED"
-    );
-    Novice::ScreenPrintf(
-        395, 105,
-        isBeginner ? "Keyboard: A=K  B=L  X=J  Y=I"
-        : "Move with WASD or the left stick"
-    );
+	const bool hasResult = qte.IsSuccess() || qte.IsFailed();
+	if (!qte.IsPlaying() && !hasResult) {
+		Novice::ScreenPrintf(470, 70, "1 / 3  NORMAL ATTACK");
+		Novice::ScreenPrintf(360, 105, "WASD / Left stick: Move    K / A: Hit the dummy");
+	} else {
+		const bool isBeginner = qte.GetMode() == QTE_BEGINNER;
+		Novice::ScreenPrintf(470, 70, isBeginner ? "2 / 3  BEGINNER" : "3 / 3  ADVANCED");
+		Novice::ScreenPrintf(
+			395, 105,
+			isBeginner ? "Keyboard: A=K  B=L  X=J  Y=I"
+			           : "Enter the direction with WASD or the left stick"
+		);
 
-    GameSprites::practiceDummy.Draw({ 160.0f, 355.0f }, { 80.0f, 80.0f });
-    qte.Draw();
+		qte.Draw();
 
-    if (!qte.IsPlaying()) {
-        const bool hasResult = qte.IsSuccess() || qte.IsFailed();
-        const char* prompt = "SPACE or A: Start practice";
+		if (hasResult) {
+			const char* prompt = isBeginner ? "SPACE or A: Next - Advanced"
+			                                : "SPACE or A: Return to title";
+			Novice::ScreenPrintf(420, 625, "%s", prompt);
+		}
+	}
 
-        if (hasResult) {
-            prompt = isBeginner ? "SPACE or A: Next - Advanced"
-                : "SPACE or A: Return to title";
-        }
-
-        Novice::ScreenPrintf(420, 540, "%s", prompt);
-    }
-
-    Novice::ScreenPrintf(470, 575, "ESC or BACK: Menu");
+	Novice::ScreenPrintf(470, 675, "ESC or BACK: Menu");
 }
