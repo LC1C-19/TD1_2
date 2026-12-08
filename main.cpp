@@ -94,8 +94,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	bool isRunning = true;
 
 	bool isPinkDefeated = false;
-	//bool isGreenDefeated = false;
-	//bool isBlueDefeated = false;
+	bool isGreenDefeated = false;
+	bool isBlueDefeated = false;
 
 	// ウィンドウの×ボタンが押されるまでループ
 	while (Novice::ProcessMessage() == 0 && isRunning) {
@@ -115,7 +115,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			if (isFullScreen)
 			{
 				Novice::SetWindowMode(kFullscreen);
-			} else
+			}
+			else
 			{
 				Novice::SetWindowMode(kWindowed);
 			}
@@ -161,8 +162,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						static_cast<float>(map.GetHeight())
 					);
 
+					isBlueDefeated = false;
+					isPinkDefeated = false;
+					isGreenDefeated = false;
+
 					currentSceen = PLAY;
-				} else if (title.isExit())
+				}
+				else if (title.isExit())
 				{
 					isRunning = false;
 				}
@@ -195,9 +201,11 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				playerTileX, playerTileY
 			);
 
-
+			//ピンク
 			if (playerTileX >= kMapWidth - 4 &&
-				playerTileY <= 4) {
+				playerTileY <= 4 &&
+				!isPinkDefeated)
+			{
 				camera.Initialize(
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
@@ -214,8 +222,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				break;
 
 			}
+
+			//青
 			if (playerTileX >= kMapWidth - 4 &&
-				playerTileY >= kMapHeight - 4) {
+				playerTileY >= kMapHeight - 4 &&
+				!isBlueDefeated)
+			{
 				camera.Initialize(
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
@@ -234,8 +246,12 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			}
 
+
+			//緑
 			if (playerTileX <= 4 &&
-				playerTileY >= kMapHeight - 4) {
+				playerTileY >= kMapHeight - 4&&
+				!isGreenDefeated) 
+			{
 				camera.Initialize(
 					static_cast<float>(kBossMapWidth * kTileSize),
 					static_cast<float>(kBossMapHeight * kTileSize)
@@ -280,8 +296,9 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					{
 						qte.Start(QTE_BEGINNER);
 						qteStarted = true;
-					} else if (input.IsKeyTrigger(DIK_2) ||
-						input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT))
+					}
+					else if (input.IsKeyTrigger(DIK_2) ||
+					 input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT))
 					{
 						qte.Start(QTE_ADVANCED);
 						qteStarted = true;
@@ -298,7 +315,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				if (!qte.IsPlaying())
 				{
 					player.Update(input, map);
-				} else if (qte.GetMode() == QTE_BEGINNER)
+				}
+				else if (qte.GetMode() == QTE_BEGINNER)
 				{
 					player.UpdateMove(input, map);
 				}
@@ -338,6 +356,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 			case BossType::Pink:
 			{
+#pragma region PinkBoss
 				// QTE中
 				if (qte.IsPlaying())
 				{
@@ -410,26 +429,30 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						player.TakeDamage(1);
 					}
 
+					// 物体投げ
+					if (pink.IsThrowObjectHit(
+						playerPosition,
+						playerHalfSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// 打撃攻撃
+					if (pink.IsStrikeHit(
+						playerPosition,
+						playerHalfSize))
+					{
+						player.TakeDamage(1);
+					}
+
 					// 攻撃前のバリア状態を保存
 					const bool wasBarrierActive =
 						pink.IsBarrierActive();
-
-					// ボスマップの外に出ないようにする
-					player.ClampToArea(
-						static_cast<float>(kBossMapWidth * kTileSize),
-						static_cast<float>(kBossMapHeight * kTileSize)
-					);
-
-					// カメラ更新
-					camera.Update(player.GetPosition());
-
-					// 描画処理
-					map.DebugBoss(camera);
-					blue_boss.Draw(camera);
-					player.Draw(camera);
 					//==============================
-					// プレイヤーからボスへの攻撃判定
+					// プレイヤーからボスへの
+					// 攻撃判定
 					//==============================
+
 
 					// A攻撃
 					if (player.IsAttackActive() &&
@@ -443,22 +466,21 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 							size.y / 2.0f
 						};
 
-						// デバッグ表示
-						if (blue_boss.IsPlayerCaptured())
-						{
-							Novice::ScreenPrintf(
-								10, 150, "CAPTURED"
-							);
-						}
-
-						Novice::ScreenPrintf(
-							10, 200,
-							"DPAD LEFT : BEGINNER"
-						);
+						// バリアオブジェクトへの攻撃
 						if (pink.TryBreakBarrierObject(
 							player.GetAttackPosition(),
 							halfSize))
 						{
+							player.SetAttackHit();
+						}
+						// ボス本体への攻撃（追加）
+						else if (!pink.IsBarrierActive() &&
+							pink.IsMeleeHit(
+								player.GetAttackPosition(),
+								halfSize))
+						{
+							pink.TakeDamage(player.GetAttackDamage());
+
 							player.SetAttackHit();
 						}
 					}
@@ -537,127 +559,487 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 				if (player.GetHp() <= 0)
 				{
+					qte.Reset();
 					currentSceen = GAME_OVER;
 				}
+
 				else if (pink.IsDead())
 				{
 					isPinkDefeated = true;
+
+					qte.Reset();
+
+					// 通常マップ用のカメラに戻す
+					camera.Initialize(
+						static_cast<float>(map.GetWidth()),
+						static_cast<float>(map.GetHeight())
+					);
+
+					// 通常マップの中央に戻す
+					player.SetPosition({
+						map.GetWidth() / 2.0f,
+						map.GetHeight() / 2.0f
+					});
+
+					camera.Update(player.GetPosition());
+
+					currentSceen = PLAY;
 				}
 
 
 
 				break;
+#pragma endregion
 			}
 
 			case BossType::Green:
 			{
-				// プレイヤー更新
-				player.Update(input, map);
-
-				// 移動範囲の制限
-				player.ClampToArea(
-					static_cast<float>(Map::GetBossWidth()),
-					static_cast<float>(Map::GetBossHeight())
-				);
-
-				const Vector2 playerPosition = player.GetPosition();
-				const Vector2 playerSize = player.GetSize();
-				const Vector2 playerHalfSize = {
-					playerSize.x / 2.0f,
-					playerSize.y / 2.0f
-				};
-
-				// ボス更新
-				green.Update(playerPosition);
-
-				// プレイヤーのA攻撃
-				if (player.IsAttackActive() &&
-					!player.HasAttackHit())
+#pragma region GreenBoss
+				// QTE中
+				if (qte.IsPlaying())
 				{
-					const Vector2 size = player.GetAttackSize();
+					qte.Update(input);
 
-					const Vector2 halfSize = {
-						size.x / 2.0f,
-						size.y / 2.0f
-					};
-
-					if (green.TryHitBody(
-						player.GetAttackPosition(),
-						halfSize,
-						player.GetAttackDamage()))
+					if (qte.IsSuccess() || qte.IsFailed())
 					{
-						player.SetAttackHit();
+						green.TakeDamage(qte.GetDamage());
+						qte.Reset();
 					}
 				}
-
-				// Greenの固有攻撃判定
-				if (green.IsAttackHit(
-					playerPosition,
-					playerHalfSize))
+				// 通常戦闘中
+				else
 				{
-					Novice::ScreenPrintf(500, 100, "GREEN HIT");
-				}
-
-				// 共通弾の当たり判定
-				if (green.IsRadialBulletHit(
-					playerPosition,
-					playerHalfSize))
-				{
-					Novice::ScreenPrintf(500, 200, "RADIAL HIT");
-				}
-				// カメラ更新
-				camera.Update(playerPosition);
-
-				// 描画処理
-				map.DebugBoss(camera);
-				green.Draw(camera);
-				player.Draw(camera);
-
-				Novice::ScreenPrintf(10, 10, "GREEN");
-
-				break;
-			}
-
-			case BossType::Blue:
-			{
-
-				Novice::ScreenPrintf(10, 10, "blue boss");
-
-				// 拘束されていない場合のみプレイヤーを更新
-				if (!blue_boss.IsPlayerCaptured())
-				{
+					// プレイヤー更新
 					player.Update(input, map);
-				}
 
-				// ボスマップの外に出ないようにする
-				player.ClampToArea(
-					static_cast<float>(kBossMapWidth * kTileSize),
-					static_cast<float>(kBossMapHeight * kTileSize)
-				);
-
-				// 青ボスの更新
-				blue_boss.Update(player.GetPosition());
-
-				// 拘束中は水の檻の中心に固定する
-				if (blue_boss.IsPlayerCaptured())
-				{
-					player.SetPosition(
-						blue_boss.GetCagePosition()
+					// 移動範囲の制限
+					player.ClampToArea(
+						static_cast<float>(Map::GetBossWidth()),
+						static_cast<float>(Map::GetBossHeight())
 					);
+
+					const Vector2 playerPosition = player.GetPosition();
+					const Vector2 playerSize = player.GetSize();
+					const Vector2 playerHalfSize = {
+						playerSize.x / 2.0f,
+						playerSize.y / 2.0f
+					};
+
+					// ボス更新
+					green.Update(playerPosition);
+
+					// 攻撃前のブレイク状態を保存
+					const bool wasStunned = green.IsStunned();
+
+					//==============================
+// プレイヤーのA攻撃
+//==============================
+					if (player.IsAttackActive() &&
+						!player.HasAttackHit())
+					{
+						const Vector2 size =
+							player.GetAttackSize();
+
+						const Vector2 halfSize = {
+							size.x / 2.0f,
+							size.y / 2.0f
+						};
+
+						// 植物への攻撃
+						if (green.TryBreakPlant(
+							player.GetAttackPosition(),
+							halfSize))
+						{
+							player.SetAttackHit();
+						}
+						// ボス本体への攻撃
+						else if (!green.IsPlantActive() &&
+							green.TryHitBody(
+								player.GetAttackPosition(),
+								halfSize,
+								player.GetAttackDamage()))
+						{
+							player.SetAttackHit();
+						}
+					}
+
+					//==============================
+					// プレイヤーのB攻撃
+					//==============================
+					for (int i = 0; i < player.GetMaxBullets(); i++)
+					{
+						// 使用していない弾は無視
+						if (!player.IsBulletActive(i))
+						{
+							continue;
+						}
+
+						const Vector2 bulletPosition =
+							player.GetBulletPosition(i);
+
+						const float radius =
+							player.GetBulletRadius(i);
+
+						// 植物への攻撃
+						if (green.TryBreakPlant(
+							bulletPosition,
+							{ radius, radius }))
+						{
+							player.DeactivateBullet(i);
+						}
+						// ボス本体への攻撃
+						else if (green.IsBulletHit(
+							bulletPosition,
+							radius))
+						{
+							if (!green.IsPlantActive())
+							{
+								green.TakeDamage(
+									player.GetBulletDamage(i)
+								);
+							}
+
+							player.DeactivateBullet(i);
+						}
+					}
+
+					// Greenの固有攻撃判定
+					if (green.IsAttackHit(
+						playerPosition,
+						playerHalfSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// 共通弾の当たり判定
+					if (green.CheckBulletHit(
+						playerPosition,
+						playerSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// ↓ここから追加
+					// ブレイクした瞬間にQTE開始
+					if (!wasStunned &&
+						green.IsStunned() &&
+						!green.IsDead() &&
+						player.GetHp() > 0)
+					{
+						qte.Start(selectedMode);
+					}
+
 				}
 
 				// カメラ更新
 				camera.Update(player.GetPosition());
 
 				// 描画処理
+				// 描画処理
+				map.DebugBoss(camera);
+				green.Draw(camera);
+				player.Draw(camera);
+				green.DrawHpGauge();
+
+				// QTEを一番手前に描画
+				qte.Draw();
+
+				// デバッグ表示
+				Novice::ScreenPrintf(10, 10, "GREEN");
+
+				Novice::ScreenPrintf(
+					10, 120, "HP : %d", player.GetHp()
+				);
+
+				if (green.IsPlantActive())
+				{
+					Novice::ScreenPrintf(
+						10, 150, "PLANT ACTIVE"
+					);
+				}
+
+				if (green.IsStunned())
+				{
+					Novice::ScreenPrintf(
+						10, 180, "BREAK!!"
+					);
+				}
+
+				Novice::ScreenPrintf(10, 10, "GREEN");
+
+
+
+
+				// ゲームオーバー判定
+				if (player.GetHp() <= 0)
+				{
+					qte.Reset();
+					currentSceen = GAME_OVER;
+				}
+				// ボス撃破判定
+				else if (green.IsDead())
+				{
+					isGreenDefeated = true;
+
+					qte.Reset();
+
+					// 通常マップ用のカメラに戻す
+					camera.Initialize(
+						static_cast<float>(map.GetWidth()),
+						static_cast<float>(map.GetHeight())
+					);
+
+					// 通常マップの中央に戻す
+					player.SetPosition({
+						map.GetWidth() / 2.0f,
+						map.GetHeight() / 2.0f
+					});
+
+					camera.Update(player.GetPosition());
+
+					currentSceen = PLAY;
+				}
+				break;
+#pragma endregion
+			}
+
+			case BossType::Blue:
+			{
+#pragma region BlueBoss
+				//==============================
+				// QTE中
+				//==============================
+				if (qte.IsPlaying())
+				{
+					qte.Update(input);
+
+					if (qte.IsSuccess() || qte.IsFailed())
+					{
+						blue_boss.TakeDamage(qte.GetDamage());
+
+						qte.Reset();
+					}
+				}
+				//==============================
+				// 通常戦闘中
+				//==============================
+				else
+				{
+					// プレイヤー更新
+					player.Update(
+						input,
+						map,
+						!blue_boss.IsPlayerCaptured()
+					);
+
+					// 移動範囲の制限
+					player.ClampToArea(
+						static_cast<float>(kBossMapWidth * kTileSize),
+						static_cast<float>(kBossMapHeight * kTileSize)
+					);
+
+					// 青ボスの更新
+					blue_boss.Update(player.GetPosition());
+
+					// 拘束中は水の檻の中心に固定
+					if (blue_boss.IsPlayerCaptured())
+					{
+						player.SetPosition(
+							blue_boss.GetCagePosition()
+						);
+					}
+
+					// プレイヤーの情報を取得
+					const Vector2 playerPosition =
+						player.GetPosition();
+
+					const Vector2 playerSize =
+						player.GetSize();
+
+					const Vector2 playerHalfSize = {
+						playerSize.x / 2.0f,
+						playerSize.y / 2.0f
+					};
+
+					// 迎撃前のブレイク状態を保存
+					const bool wasStunned =
+						blue_boss.IsStunned();
+
+					//==============================
+					// 水の檻の迎撃判定
+					//==============================
+					if (blue_boss.IsPlayerCaptured())
+					{
+						if (player.IsAttackActive() &&
+							!player.HasAttackHit())
+						{
+							const Vector2 size =
+								player.GetAttackSize();
+
+							const Vector2 halfSize = {
+								size.x / 2.0f,
+								size.y / 2.0f
+							};
+
+							if (blue_boss.TryInterceptCageBullet(
+								player.GetAttackPosition(),
+								halfSize))
+							{
+								player.SetAttackHit();
+							}
+						}
+					}
+
+					//==============================
+					// 水の檻の被弾判定
+					//==============================
+					if (blue_boss.CheckCageBulletHit(
+						playerPosition,
+						playerHalfSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					//==============================
+					// 共通弾の被弾判定
+					//==============================
+					if (blue_boss.CheckBulletHit(
+						playerPosition,
+						playerSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// 竜巻の被弾判定
+					if (blue_boss.IsWaterTornadoHit(
+						playerPosition,
+						playerHalfSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// バブルの爆発による被弾
+					if (blue_boss.IsBubbleExplosionHit(
+						playerPosition,
+						playerHalfSize))
+					{
+						player.TakeDamage(2);
+					}
+
+					// 拘束されていない場合のA攻撃
+					if (!blue_boss.IsPlayerCaptured())
+					{
+						if (player.IsAttackActive() &&
+							!player.HasAttackHit())
+						{
+							const Vector2 size = player.GetAttackSize();
+
+							const Vector2 halfSize = {
+								size.x / 2.0f,
+								size.y / 2.0f
+							};
+
+							// バブルへの攻撃
+							if (blue_boss.TryBreakBubble(
+								player.GetAttackPosition(),
+								halfSize))
+							{
+								player.SetAttackHit();
+							}
+							// ボス本体への攻撃
+							else if (blue_boss.IsMeleeHit(
+								player.GetAttackPosition(),
+								halfSize))
+							{
+								blue_boss.TakeDamage(
+									player.GetAttackDamage()
+								);
+
+								player.SetAttackHit();
+							}
+						}
+					}
+
+					// B攻撃の当たり判定
+					if (!blue_boss.IsPlayerCaptured())
+					{
+						for (int i = 0; i < player.GetMaxBullets(); i++)
+						{
+							// 使用していない弾は無視
+							if (!player.IsBulletActive(i))
+							{
+								continue;
+							}
+
+							const Vector2 bulletPosition =
+								player.GetBulletPosition(i);
+
+							const float radius =
+								player.GetBulletRadius(i);
+
+							// 弾とボス本体の当たり判定
+							// バブルへの攻撃
+							if (blue_boss.TryBreakBubble(
+								bulletPosition,
+								{ radius, radius }))
+							{
+								player.DeactivateBullet(i);
+							}
+							// ボス本体への攻撃
+							else if (blue_boss.IsBulletHit(
+								bulletPosition,
+								radius))
+							{
+								blue_boss.TakeDamage(
+									player.GetBulletDamage(i)
+								);
+
+								player.DeactivateBullet(i);
+							}
+						}
+					}
+
+					//==============================
+					// ブレイクした瞬間にQTE開始
+					//==============================
+					if (!wasStunned &&
+						blue_boss.IsStunned() &&
+						!blue_boss.IsDead() &&
+						player.GetHp() > 0)
+					{
+						qte.Start(selectedMode);
+					}
+				}
+				//==============================
+				// カメラ更新
+				//==============================
+				camera.Update(player.GetPosition());
+
+				//==============================
+				// 描画処理
+				//==============================
 				map.DebugBoss(camera);
 				blue_boss.Draw(camera);
 				player.Draw(camera);
 
-				// QTEは最後に描画
+				// ボスのHPゲージ
+				blue_boss.DrawHpGauge();
+
+				// QTEは一番手前に描画
 				qte.Draw();
 
+				//==============================
 				// デバッグ表示
+				//==============================
+				Novice::ScreenPrintf(
+					10, 10, "BLUE"
+				);
+
+				Novice::ScreenPrintf(
+					10, 120, "HP : %d",
+					player.GetHp()
+				);
+
 				if (blue_boss.IsPlayerCaptured())
 				{
 					Novice::ScreenPrintf(
@@ -665,11 +1047,49 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					);
 				}
 
-				Novice::ScreenPrintf(
-					10, 200,
-					"DPAD LEFT : BEGINNER"
-				);
+				if (blue_boss.IsStunned())
+				{
+					Novice::ScreenPrintf(
+						10, 180, "BREAK!!"
+					);
+				}
+
+				//==============================
+				// ゲームオーバー判定
+				//==============================
+				if (player.GetHp() <= 0)
+				{
+					qte.Reset();
+					currentSceen = GAME_OVER;
+				}
+				else if (blue_boss.IsDead())
+				{
+					// 撃破済みにする
+					isBlueDefeated = true;
+
+					// QTEをリセット
+					qte.Reset();
+
+					// 通常マップ用のカメラに戻す
+					camera.Initialize(
+						static_cast<float>(map.GetWidth()),
+						static_cast<float>(map.GetHeight())
+					);
+
+					// 通常マップの中央に戻す
+					player.SetPosition({
+						map.GetWidth() / 2.0f,
+						map.GetHeight() / 2.0f
+					});
+
+					camera.Update(player.GetPosition());
+
+					// 通常マップへ遷移
+					currentSceen = PLAY;
+				}
+
 				break;
+#pragma endregion
 			}
 
 			case BossType::Tutorial:
@@ -686,6 +1106,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				break;
 			}
 			}
+
+			// 全ボス撃破判定
+			if (currentSceen == PLAY &&
+				isPinkDefeated &&
+				isGreenDefeated &&
+				isBlueDefeated)
+			{
+				currentSceen = GAME_CLEAR;
+			}
+
 			break;
 		}
 		case MENU:
@@ -714,12 +1144,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			}
 			break;
 		}
-		case GAME_OVER :
+		case GAME_OVER:
 		{
 			if (input.IsKeyTrigger(DIK_SPACE) ||
 				input.IsButtonTrigger(XINPUT_GAMEPAD_A))
 			{
-				title.Initialize();
+				player.Initialize();
+				camera.Initialize(
+					static_cast<float>(map.GetWidth()),
+					static_cast<float>(map.GetHeight())
+				);
 				currentSceen = PLAY;
 			}
 

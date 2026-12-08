@@ -469,3 +469,20 @@ bool Boss::IsBulletHit(
 
 	return distanceSquared <= radiusSum * radiusSum;
 }
+
+void Boss::Heal(int amount)
+{
+	// 撃破済みの場合は回復しない
+	if (IsDead() || amount <= 0)
+	{
+		return;
+	}
+
+	hp_ += amount;
+
+	// 最大HPを超えないようにする
+	if (hp_ > maxHp_)
+	{
+		hp_ = maxHp_;
+	}
+}

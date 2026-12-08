@@ -12,9 +12,21 @@ public:
 
 	void Update(Vector2 playerPosition);
 	void Draw(const Camera& camera);
-	void TakeDamage(int damage);
+	void TakeDamage(int damage) override;
 	bool IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize) const;
 	bool TryHitBody(Vector2 attackCenter, Vector2 attackHalfSize, int damage);
+
+	// 植物への攻撃判定
+	bool TryBreakPlant(
+		Vector2 attackCenter,
+		Vector2 attackHalfSize
+	);
+
+	// 植物ギミックが発生しているか
+	bool IsPlantActive() const;
+
+	// ブレイク状態か
+	bool IsStunned() const;
 
 private:
 	enum class State
@@ -27,7 +39,8 @@ private:
 		RootWarning,
 		RootSpike,
 		VineWarning,
-		VineBind
+		VineBind,
+		Stunned
 	};
 
 	struct DashPath {
@@ -48,10 +61,8 @@ private:
 	static const int kMaxWindBladeMarks = 48;
 	WindBladeMark windBladeMarks_[kMaxWindBladeMarks] = {};
 	int nextWindBladeMark_ = 0;
-	static constexpr int kMaxHp = 10;
 	static const int kPlantCount = 3;
 
-	int hp_ = kMaxHp;
 	bool hasHealedAtHalf_ = false;
 	bool hasHealedAtQuarter_ = false;
 	bool hasSummonedPlant_ = false;
@@ -78,4 +89,13 @@ private:
 	GameTimer timer_;
 	DashPath dashPath_;
 	float windAngle_ = 0.0f;
+
+	static constexpr int kPlantMaxHp = 3;
+	static constexpr float kPlantRadius = 24.0f;
+	static constexpr int kStunnedTime = 180;
+
+	int plantHp_[kPlantCount] = {};
+	bool isPlantActive_ = false;
+
+	void BreakPlants();
 };

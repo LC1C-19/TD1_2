@@ -1,172 +1,167 @@
 #pragma once
-#include "Vector2.h"
+#include "Boss.h"
 #include "Camera.h"
 
-
-
-class Blue_Boss
+class Blue_Boss : public Boss
 {
 public:
-	static const int kMaxBullets = 100;	// 最大弾数
-	// 竜巻1セットあたりの個数
-	static const int kTornadoPerSet = 5;
+    static const int kTornadoPerSet = 5;
+    static const int kTornadoSetCount = 2;
+    static const int kMaxGimmick_GreatTechnique_WaterTornado =
+        kTornadoPerSet * kTornadoSetCount;
+    static const int kTornadoSpawnInterval = 60 * 4; // 4秒
 
-	// 竜巻のセット数
-	static const int kTornadoSetCount = 5;
+    Blue_Boss();
+    void Update(Vector2 playerPosition);
+    void Draw(const Camera& camera);
 
-	// 竜巻の最大数
-	static const int kMaxGimmick_GreatTechnique_WaterTornado =
-		kTornadoPerSet * kTornadoSetCount;
+    bool IsPlayerCaptured() const { return isPlayerCaptured_; }
+    Vector2 GetCagePosition() const { return waterCage_.position; }
+    bool TryInterceptCageBullet(
+       Vector2 attackCenter,
+       Vector2 attackHalfSize
+    );
 
-	// セット間の生成間隔（1秒）
-	static const int kTornadoSpawnInterval = 60 * 4;
-	struct Bullet {
-		Vector2 position;
-		Vector2 velocity;
-		float radius;
-		bool isActive;
-	};
+    bool CheckCageBulletHit(
+        Vector2 playerPosition,
+        Vector2 playerHalfSize
+    );
 
-	Blue_Boss();//ボス初期化関数呼び出し
-	/*void Update();*/
-	void Draw(const Camera& camera) const;
+    bool IsStunned() const;
 
+    bool IsWaterTornadoHit(
+        Vector2 playerPosition,
+        Vector2 playerHalfSize
+    ) const;
 
+    bool TryBreakBubble(
+        Vector2 attackCenter,
+        Vector2 attackHalfSize
+    );
 
-	void Update(Vector2 playerPosition);
-
-	bool IsPlayerCaptured() const
-	{
-		return isPlayerCaptured_;
-	}
-
-	Vector2 GetCagePosition() const
-	{
-		return waterCage_.position;
-	}
+    bool IsBubbleActive() const;
 
 
+    bool IsBubbleExplosionHit(
+        Vector2 playerPosition,
+        Vector2 playerHalfSize
+    ) const;
 
 private:
+    static const int kMaxCageBullets = 100;
+    struct CageBullet
+    {
+        Vector2 position;
+        Vector2 velocity;
+        float radius;
+        bool isActive;
+    };
+    CageBullet cageBullets_[kMaxCageBullets]{};
 
-	//=============================================
-	// 大技（水の檻）
-	//=============================================
+    static constexpr int kWaterCageAttackTime = 60 * 10;
+    static constexpr int kCageEnemyCount = 6;
+    static constexpr int kCageShotInterval = 40;
+    static constexpr int kCageCaptureTime = 60 * 2;
+    struct Gimmick_GreatTechnique_WaterCage
+    {
+        Vector2 position;
+        float radius;
+        float alpha;
+        bool isActive;
+    };
+    struct CageEnemy
+    {
+        Vector2 position;
+        float radius;
+        bool isActive;
+    };
+    Gimmick_GreatTechnique_WaterCage waterCage_{};
+    CageEnemy cageEnemies_[kCageEnemyCount]{};
+    int cageShotTimer_ = 0;
+    int cageCaptureTimer_ = 0;
+    bool isPlayerCaptured_ = false;
+    void InitWaterCage(Vector2 playerPosition);
+    void UpdateWaterCage();
+    void DrawWaterCage(const Camera& camera) const;
+    void FireCageBullet(Vector2 start, Vector2 target);
+    void UpdateCageBullets();
 
-	static constexpr int kWaterCageAttackTime = 60 * 10;
-	static constexpr int kCageEnemyCount = 6;
-	static constexpr int kCageShotInterval = 30;
-	static constexpr int kCageCaptureTime = 60 * 2;
+    static const int kMaxGimmick_GreatTechnique_Bubble = 4;
+    struct Gimmick_GreatTechnique_Bubble
+    {
+        Vector2 position;
+        Vector2 velocity;
+        float radius;
+        bool isActive;
+        int hp;
+    };
+    struct Gimmick_GreatTechnique_WaterTornado
+    {
+        Vector2 position;
+        float width;
+        float height;
+        float angle;
+        float angleSpeed;
+        float orbitRadius;
+        float orbitExpandSpeed;
+        float alpha;
+        bool isActive;
+    };
+    // 通常戦闘時間
+    static constexpr int kWaitTime = 60 * 5;
 
-	struct Gimmick_GreatTechnique_WaterCage
-	{
-		Vector2 position;
-		float radius;
-		float alpha;
-		bool isActive;
-	};
+    // 攻撃準備時間
+    static constexpr int kChargeTime = 60 * 2;
 
-	struct CageEnemy
-	{
-		Vector2 position;
-		float radius;
-		bool isActive;
-	};
+    // バブル攻撃時間
+    static constexpr int kAttackTime = 60 * 20;
 
-	Gimmick_GreatTechnique_WaterCage waterCage_{};
-	CageEnemy cageEnemies_[kCageEnemyCount]{};
+    // 竜巻攻撃時間
+    static constexpr int kWaterTornadoAttackTime = 60 * 12;
 
-	int cageShotTimer_ = 0;
-	int cageCaptureTimer_ = 0;
+    // 攻撃後の休憩時間
+    static constexpr int kCoolDownTime = 60 * 3;
 
-	bool isPlayerCaptured_ = false;
+    int randomIndex;
 
-	void InitWaterCage(Vector2 playerPosition);
-	void UpdateWaterCage();
-	void DrawWaterCage(const Camera& camera) const;
+    enum class AttackState
+    {
+        WAIT,
+        CHARGE,
+        ATTACK,
+        COOL_DOWN,
+        STUNNED,
+        EXPLOSION
+    };
 
-	void FireCageBullet(Vector2 start, Vector2 target);
-	void UpdateCageBullets();
+    AttackState attackState;
+    enum class AttackType { BUBBLE, WaterTornado, WaterCage };
+    AttackType attackType;
+    int specialAttackTimer;
+    void UpdateSpecialAttack(Vector2 playerPosition);
+    void Draw_UpdateSpecialAttack(const Camera& camera) const;
+    void Draw_UpdateSpecialAttack_2(const Camera& camera) const;
+    Gimmick_GreatTechnique_Bubble gimmick_greatTechnique_Bubble[kMaxGimmick_GreatTechnique_Bubble];
+    Gimmick_GreatTechnique_WaterTornado gimmick_greatTechnique_WaterTornado[kMaxGimmick_GreatTechnique_WaterTornado];
+    // 迎撃成功に必要な弾の数
+    static constexpr int kRequiredInterceptCount = 10;
 
+    // 現在の迎撃成功数
+    int interceptCount_ = 0;
 
+    void BreakWaterCage();
 
+    static constexpr int kStunnedTime = 180;
 
+    void BreakBubbleAttack();
 
-	// 敵の大技（バブル）
-	static const int kMaxGimmick_GreatTechnique_Bubble = 4;
-	struct Gimmick_GreatTechnique_Bubble {
-		Vector2 position;
-		Vector2 velocity;
-		float radius;
-		bool isActive;
-		int hp;
-	};
+    int previousAttackNumber_ = -1;
 
-	// 敵の大技（竜巻）
-	struct Gimmick_GreatTechnique_WaterTornado
-	{
-		Vector2 position;
-		float width;
-		float height;
+    static constexpr float kBubbleMinRadius = 50.0f;
+    static constexpr float kBubbleMaxRadius = 150.0f;
+    static constexpr float kBubbleExplosionRadius = 350.0f;
 
-		float angle;             // 現在の角度
-		float angleSpeed;        // 回転速度
-		float orbitRadius;       // 回転半径
-		float orbitExpandSpeed;  // 半径の拡大速度
-		float alpha;             // 透明度
+    static constexpr int kBubbleWarningTime = 60 * 3;
+    static constexpr int kBubbleExplosionTime = 30;
 
-		bool isActive;
-	};
-
-	// 大技の各状態の時間
-	static constexpr int kWaitTime = 60 * 5;		// 待機
-	static constexpr int kChargeTime = 60 * 2;		// 予備動作
-	static constexpr int kAttackTime = 60 * 100;		// 大技発動
-	static constexpr int kCoolDownTime = 60 * 3;	// 攻撃後の硬直
-
-	static constexpr int kWaterTornadoAttackTime = 60 * 50;
-
-	int randomIndex;
-
-	// 大技の状態シーン
-	enum class AttackState
-	{
-		WAIT,		// 待機
-		CHARGE,		// 予備動作
-		ATTACK,		// 大技発動
-		COOL_DOWN	// 攻撃後の硬直
-	};
-	AttackState attackState;
-
-	enum class AttackType
-	{
-		BUBBLE,  // バブル攻撃
-		WaterTornado,    // 新しい大技（仮）
-		WaterCage
-	};
-	AttackType attackType;
-
-	//=============================================
-	int specialAttackTimer;	// 大技全体の進む時間
-	//=============================================
-
-	int warpTimer_;		// ワープタイマー
-	int attackTimer_;	// 攻撃タイマー
-
-	// 大技の処理
-	void UpdateSpecialAttack(Vector2 playerPosition);
-	void Draw_UpdateSpecialAttack(const Camera& camera) const;
-	void Draw_UpdateSpecialAttack_2(const Camera& camera) const;
-
-	void Warp();
-	void FireRadialBullets();
-
-	Vector2 position_;
-	float radius_;
-
-
-
-	Bullet bullets_[kMaxBullets];
-	Gimmick_GreatTechnique_Bubble gimmick_greatTechnique_Bubble[kMaxGimmick_GreatTechnique_Bubble];
-	Gimmick_GreatTechnique_WaterTornado gimmick_greatTechnique_WaterTornado[kMaxGimmick_GreatTechnique_WaterTornado];
 };

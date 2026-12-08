@@ -17,14 +17,29 @@ public:
 		Vector2 playerPosition,
 		Vector2 playerHalfSize
 	) const;
+
 	bool IsMagmaHit(
 		Vector2 playerPosition,
 		Vector2 playerHalfSize
 	) const;
+
 	bool IsFlameHit(
 		Vector2 playerPosition,
 		Vector2 playerHalfSize
 	) const;
+
+	bool IsThrowObjectHit(
+		Vector2 playerPosition,
+		Vector2 playerHalfSize
+	) const;
+
+	bool IsStrikeHit(
+	Vector2 playerPosition,
+	Vector2 playerHalfSize
+	) const;
+
+
+
 
 private:
 	enum class State
@@ -120,4 +135,10 @@ private:
 	StateData state_;
 	BarrierData barrier_;
 	MagmaData magma_[kMaxMagma];
+
+	// 打撃攻撃
+	static constexpr float kStrikeRadius = 150.0f;
+	static constexpr int kStrikeWarningTime = 30;
+	static constexpr int kStrikeActiveTime = 10;
+	static constexpr int kStrikeTotalTime = 60;
 };
