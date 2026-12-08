@@ -184,7 +184,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			title.Update(input);
 			if (title.isTutorial())
 			{
-				qte.Reset();
+				tutorial.Initialize(player, qte);
 				currentBoss = BossType::Tutorial;
 				currentSceen = BOSS;
 				break;
@@ -942,7 +942,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			case BossType::Tutorial:
 			{
-				if (tutorial.Update(input, qte)) {
+				if (tutorial.Update(input, map, player, qte)) {
 					qte.Reset();
 					title.Initialize();
 					currentSceen = TITLE;
@@ -950,7 +950,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				}
 
 				title.DrawTutorialBackground();
-				tutorial.Draw(qte);
+				tutorial.Draw(player, qte);
 				break;
 			}
 			}
