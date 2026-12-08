@@ -22,7 +22,9 @@ enum Scene
 	TITLE,
 	PLAY,
 	BOSS,
-	MENU
+	MENU,
+	GAME_CLEAR,
+	GAME_OVER
 };
 
 enum class BossType {
@@ -33,7 +35,7 @@ enum class BossType {
 	Blue
 };
 
-const char kWindowTitle[] = "LC1C_09_シミズ_イツキ";
+const char kWindowTitle[] = "1245_バブルタコ";
 
 int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
@@ -78,10 +80,16 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	QTEMode selectedMode = QTE_BEGINNER;
 
 	int currentSceen = TITLE;
+	int previousScene = TITLE;
+
 	BossType currentBoss = BossType::Test;
 
 	//ゲームループ中かどうかのフラグ
 	bool isRunning = true;
+
+	bool isPinkDefeated = false;
+	//bool isGreenDefeated = false;
+	//bool isBlueDefeated = false;
 
 	// ウィンドウの×ボタンが押されるまでループ
 	while (Novice::ProcessMessage() == 0 && isRunning) {
@@ -110,9 +118,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 
 
-		if ((input.IsKeyTrigger(DIK_ESCAPE) || input.IsButtonTrigger(XINPUT_GAMEPAD_BACK)) &&
-			(currentSceen == PLAY || currentSceen == BOSS)) {
-			currentSceen = MENU;
+		if (input.IsKeyTrigger(DIK_ESCAPE) ||
+		input.IsButtonTrigger(XINPUT_GAMEPAD_BACK))
+		{
+			if (currentSceen == PLAY || currentSceen == BOSS)
+			{
+				previousScene = currentSceen;
+				currentSceen = MENU;
+			}
+			else if (currentSceen == MENU)
+			{
+				currentSceen = previousScene;
+			}
 		}
 
 
@@ -323,7 +340,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 					if (qte.IsSuccess() || qte.IsFailed())
 					{
-						// TODO：QTEのダメージをボスに与える
+						pink.TakeDamage(qte.GetDamage());
 
 						qte.Reset();
 					}
@@ -407,30 +424,77 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 							size.x / 2.0f,
 							size.y / 2.0f
 						};
-						if (pink.TryBreakBarrierObject(
-							player.GetAttackPosition(),
-							halfSize))
+
+						// バリア発生中
+						if (pink.IsBarrierActive())
 						{
-							player.SetAttackHit();
+							if (pink.TryBreakBarrierObject(
+								player.GetAttackPosition(),
+								halfSize))
+							{
+								player.SetAttackHit();
+							}
+						}
+						// バリアが発生していない場合
+						else
+						{
+							if (pink.IsMeleeHit(
+								player.GetAttackPosition(),
+								halfSize))
+							{
+								pink.TakeDamage(
+									player.GetAttackDamage()
+								);
+
+								player.SetAttackHit();
+							}
 						}
 					}
 
 					// B攻撃
 					for (int i = 0; i < player.GetMaxBullets(); i++)
 					{
+						// 使用していない弾は無視
 						if (!player.IsBulletActive(i))
 						{
 							continue;
 						}
 
+						const Vector2 bulletPosition =
+							player.GetBulletPosition(i);
+
 						const float radius =
 							player.GetBulletRadius(i);
 
-						if (pink.TryBreakBarrierObject(
-							player.GetBulletPosition(i),
-							{ radius, radius }))
+						// バリア発生中
+						if (pink.IsBarrierActive())
 						{
-							player.DeactivateBullet(i);
+							if (pink.TryBreakBarrierObject(
+								bulletPosition,
+								{ radius, radius }))
+							{
+								player.DeactivateBullet(i);
+							}
+							else if (pink.IsBulletHit(
+								bulletPosition, radius))
+							{
+								// バリア中は本体にダメージを与えない
+								player.DeactivateBullet(i);
+							}
+						}
+						// バリアが発生していない場合
+						else
+						{
+							if (pink.IsBulletHit(
+								bulletPosition,
+								radius))
+							{
+								pink.TakeDamage(
+									player.GetBulletDamage(i)
+								);
+
+								player.DeactivateBullet(i);
+							}
 						}
 					}
 
@@ -449,13 +513,26 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				map.DrawPinkBoss(camera);
 				pink.Draw(camera);
 				player.Draw(camera);
+				pink.DrawHpGauge();
 				qte.Draw();
+
 
 				// デバッグ表示
 				Novice::ScreenPrintf(10, 10, "PINK");
 				Novice::ScreenPrintf(
 					10, 120, "HP : %d", player.GetHp()
 				);
+
+				if (player.GetHp() <= 0)
+				{
+					currentSceen = GAME_OVER;
+				}
+				else if (pink.IsDead())
+				{
+					isPinkDefeated = true;
+				}
+
+
 
 				break;
 			}
@@ -596,12 +673,36 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			Novice::ScreenPrintf(540, 300, "MENU");
 			Novice::ScreenPrintf(500, 350, "> Return to Title");
 			Novice::ScreenPrintf(480, 390, "SPACE or A : Select");
+			Novice::ScreenPrintf(480, 420, "ESC or BACK : Resume");
 
 			if (input.IsKeyTrigger(DIK_SPACE) ||
-				input.IsButtonTrigger(XINPUT_GAMEPAD_A)) {
+				input.IsButtonTrigger(XINPUT_GAMEPAD_A))
+			{
 				title.Initialize();
 				currentSceen = TITLE;
 			}
+
+			break;
+		}
+		case GAME_CLEAR:
+		{
+			if (input.IsKeyTrigger(DIK_SPACE) ||
+				input.IsButtonTrigger(XINPUT_GAMEPAD_A))
+			{
+				title.Initialize();
+				currentSceen = TITLE;
+			}
+			break;
+		}
+		case GAME_OVER :
+		{
+			if (input.IsKeyTrigger(DIK_SPACE) ||
+				input.IsButtonTrigger(XINPUT_GAMEPAD_A))
+			{
+				title.Initialize();
+				currentSceen = PLAY;
+			}
+
 			break;
 		}
 		}

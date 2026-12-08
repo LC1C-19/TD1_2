@@ -359,3 +359,119 @@ float Boss::TurnToward(
 
 	return currentAngle + difference;
 }
+
+void Boss::TakeDamage(int damage)
+{
+	// HPからダメージを引く
+	hp_ -= damage;
+	// HPが0以下になった場合の処理
+	if (hp_ <= 0)
+	{
+		hp_ = 0;
+		
+	}
+}
+
+int Boss::GetHp()const
+{
+	return hp_;
+}
+
+int Boss::GetMaxHp()const
+{
+	return maxHp_;
+}
+
+bool Boss::IsDead()const
+{
+	return hp_ <= 0;
+}
+
+void Boss::DrawHpGauge() const
+{
+	// ゲージのサイズ
+	const int gaugeWidth = 800;
+	const int gaugeHeight = 24;
+
+	// ゲージの描画位置
+	const int gaugeX = (kWindowWidth - gaugeWidth) / 2;
+	const int gaugeY = 40;
+
+	// HPの割合
+	float rate =
+		static_cast<float>(hp_) /
+		static_cast<float>(maxHp_);
+
+	// 残りHPのゲージ幅
+	int currentWidth =
+		static_cast<int>(gaugeWidth * rate);
+
+	// ゲージの背景
+	Novice::DrawBox(
+		gaugeX, gaugeY,
+		gaugeWidth, gaugeHeight,
+		0.0f, 0x333333FF,
+		kFillModeSolid
+	);
+
+	// 残りHP
+	if (currentWidth > 0)
+	{
+		Novice::DrawBox(
+			gaugeX, gaugeY,
+			currentWidth, gaugeHeight,
+			0.0f, 0xFF4488FF,
+			kFillModeSolid
+		);
+	}
+
+	// ゲージの外枠
+	Novice::DrawBox(
+		gaugeX, gaugeY,
+		gaugeWidth, gaugeHeight,
+		0.0f, WHITE,
+		kFillModeWireFrame
+	);
+
+	// HPの数値
+	Novice::ScreenPrintf(
+		gaugeX, gaugeY - 20,
+		"BOSS HP : %d / %d",
+		hp_, maxHp_
+	);
+}
+
+bool Boss::IsMeleeHit(
+	Vector2 attackPosition,
+	Vector2 attackHalfSize
+) const
+{
+	return collision::IntersectsBoxEllipse(
+		attackPosition,
+		attackHalfSize,
+		position_,
+		{ radius_, radius_ }
+	);
+}
+
+bool Boss::IsBulletHit(
+	Vector2 bulletPosition,
+	float bulletRadius
+) const
+{
+	// ボスと弾の距離
+	Vector2 difference = {
+		bulletPosition.x - position_.x,
+		bulletPosition.y - position_.y
+	};
+
+	// 距離の2乗
+	float distanceSquared =
+		difference.x * difference.x +
+		difference.y * difference.y;
+
+	// 半径の合計
+	float radiusSum = radius_ + bulletRadius;
+
+	return distanceSquared <= radiusSum * radiusSum;
+}

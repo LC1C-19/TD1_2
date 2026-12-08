@@ -25,6 +25,23 @@ public:
 		Vector2 playerPosition,
 		Vector2 playerSize);
 
+	void TakeDamage(int damage);
+	int GetHp() const;
+	int GetMaxHp() const;
+	bool IsDead() const;
+	void DrawHpGauge() const;
+	// 近接攻撃の当たり判定
+	bool IsMeleeHit(
+		Vector2 attackPosition,
+		Vector2 attackHalfSize
+	) const;
+
+	// 弾の当たり判定
+	bool IsBulletHit(
+		Vector2 bulletPosition,
+		float bulletRadius
+	) const;
+
 protected:
 	void ClearBullets();
 	Vector2 GetPosition() const;
@@ -37,6 +54,7 @@ protected:
 	);
 
 	void SetPosition(Vector2 positoin);
+	
 
 private:
 	void Warp();
@@ -45,7 +63,8 @@ private:
 	void UpdateMovement();
 	void SelectMoveTarget();
 
-
+	int hp_ = 1000;
+	int maxHp_ = 1000;
 
 	Vector2 position_ = {
 		25.0f*kTileSize,
