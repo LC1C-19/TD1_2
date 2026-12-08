@@ -418,16 +418,20 @@ void Pink::DrawBarrier(const Camera& camera) {
 		);
 	}
 
-	// 生きているバリアオブジェクトを当たり判定と同じ位置・半径で描画
-	for (int i = 0; i < kBarrierObjectCount; ++i) {
+	for (int i = 0;i < kBarrierObjectCount;++i) {
 		if (!barrier_.objectAlive[i]) {
 			continue;
 		}
-		const Vector2 screen = camera.WorldToScreen(GetBarrierObjectPosition(i));
-		const int radius = static_cast<int>(kBarrierObjectRadius);
+		const Vector2 screen =
+			camera.WorldToScreen(GetBarrierObjectPosition(i));
+
 		Novice::DrawEllipse(
-			static_cast<int>(screen.x), static_cast<int>(screen.y),
-			radius, radius, 0.0f, 0xFF66FFFF, kFillModeSolid
+			static_cast<int>(screen.x),
+			static_cast<int>(screen.y),
+			kBarrierObjectRadius,
+			kBarrierObjectRadius,
+			0.0f, 0xFF66FFFF,
+			kFillModeSolid
 		);
 	}
 
