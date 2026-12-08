@@ -7,7 +7,6 @@
 #include <cstdlib>
 
 namespace {
-	const float kPi = 3.14f;
 	const float kPi = 3.14159265f;
 
 	int randomFrame(int minSecond, int maxSecond) {
@@ -23,11 +22,12 @@ namespace {
 }
 
 Boss::Boss() {
-	position_ = { 640.0f,150.0f };
+	position_ = {
+		kBossMapWidth * kTileSize / 2.0f ,
+		kBossMapHeight * kTileSize / 2.0f
+	};
 	radius_ = 30.0f;
 
-	warpTimer_ = 180;	// ワープタイマー
-	attackTimer_ = 120;	// 攻撃タイマー
 	moveTarget_ = GetPosition();
 	moveSpeed_ = 1.5f;
 	moveTimer_ = 0;
@@ -42,20 +42,6 @@ Boss::Boss() {
 		bullets_[i].isActive = false;
 	}
 }
-void Boss::Update() {
-
-	//ワープまでの時間を減らす
-	warpTimer_--;
-	if (warpTimer_ <= 0) {
-		Warp();
-		warpTimer_ = 180;
-	}
-
-	//全方位弾発射の時間を減らす
-	attackTimer_--;
-	if (attackTimer_ <= 0) {
-		FireRadialBullets();
-		attackTimer_ = 120;
 void Boss::Update(bool canUseCommonAttack, bool canWalk) {
 	warpArrivalTimer_.Update();
 
@@ -78,17 +64,18 @@ void Boss::Update(bool canUseCommonAttack, bool canWalk) {
 				attackTimer_.Start(randomFrame(4, 7));
 			}
 		}
-	} else if (isWarpWarning_) {
+	}
+	else if (isWarpWarning_) {
 		//特殊攻撃が始まったら、次の待機時に予告を最初から出す
 		warpTimer_.Start(kWarpWanringFrames + 1);
 		isWarpWarning_ = false;
 	}
-	if (canWalk && !isWarpWarning_ && !warpedThisFrame && 
+	if (canWalk && !isWarpWarning_ && !warpedThisFrame &&
 		warpArrivalTimer_.IsFinished()) {
 		UpdateMovement();
 	}
 
-	//弾の移動
+	//発射済みの弾は、特殊攻撃中でも移動させる
 	for (int i = 0;i < kMaxBullets;i++) {
 		if (!bullets_[i].isActive) {
 			continue;
@@ -96,11 +83,13 @@ void Boss::Update(bool canUseCommonAttack, bool canWalk) {
 		bullets_[i].position.x += bullets_[i].velocity.x;
 		bullets_[i].position.y += bullets_[i].velocity.y;
 
-		//画面外に出たら弾を消す
+		//画面外に行ったら消滅
 		if (bullets_[i].position.x<-bullets_[i].radius ||
-			bullets_[i].position.x>kScreenWidth + bullets_[i].radius ||
+			bullets_[i].position.x>
+			kBossMapWidth * kTileSize + bullets_[i].radius ||
 			bullets_[i].position.y<-bullets_[i].radius ||
-			bullets_[i].position.y>kScreenHeight + bullets_[i].radius) {
+			bullets_[i].position.y>
+			kBossMapHeight * kTileSize + bullets_[i].radius) {
 			bullets_[i].isActive = false;
 		}
 	}
@@ -154,13 +143,6 @@ void Boss::FireRadialBullets() {
 	}
 }
 
-void Boss::Draw() {
-	//ボス
-	Novice::DrawEllipse(
-		static_cast<int>(position_.x),
-		static_cast<int>(position_.y),
-		static_cast<int>(radius_),
-		static_cast<int>(radius_),
 void Boss::ClearBullets() {
 	for (int i = 0;i < kMaxBullets;i++) {
 		bullets_[i].isActive = false;
@@ -225,7 +207,8 @@ void Boss::Draw(const Camera& camera)
 		const float t = static_cast<float>(warpTimer_.GetRemaining())
 			/ kWarpWanringFrames;
 		scale = kSmallScale + (1.0f - kSmallScale) * t;
-	} else if (!warpArrivalTimer_.IsFinished()) {
+	}
+	else if (!warpArrivalTimer_.IsFinished()) {
 		const float t = static_cast<float>(warpArrivalTimer_.GetElapsed())
 			/ kWarpArrivalFrames;
 		scale = kSmallScale + (1.0f - kSmallScale) * t;
@@ -235,25 +218,32 @@ void Boss::Draw(const Camera& camera)
 	Novice::DrawEllipse(
 		static_cast<int>(bossScreenPosition.x),
 		static_cast<int>(bossScreenPosition.y),
-		drawRadius,drawRadius,
+		drawRadius, drawRadius,
 		0.0f,
 		RED,
 		kFillModeSolid
 	);
 
-	//弾
-	for (int i = 0;i < kMaxBullets;i++) {
-		if (bullets_[i].isActive) {
-			Novice::DrawEllipse(
-				static_cast<int>(bullets_[i].position.x),
-				static_cast<int>(bullets_[i].position.y),
-				static_cast<int>(bullets_[i].radius),
-				static_cast<int>(bullets_[i].radius),
-				0.0f,
-				WHITE,
-				kFillModeSolid
-			);
+
+	for (int i = 0; i < kMaxBullets; i++)
+	{
+		if (!bullets_[i].isActive)
+		{
+			continue;
 		}
+
+		Vector2 bulletScreenPosition =
+			camera.WorldToScreen(bullets_[i].position);
+
+		Novice::DrawEllipse(
+			static_cast<int>(bulletScreenPosition.x),
+			static_cast<int>(bulletScreenPosition.y),
+			static_cast<int>(bullets_[i].radius),
+			static_cast<int>(bullets_[i].radius),
+			0.0f,
+			WHITE,
+			kFillModeSolid
+		);
 	}
 }
 
