@@ -109,8 +109,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 			if (isFullScreen)
 			{
 				Novice::SetWindowMode(kFullscreen);
-			}
-			else
+			} else
 			{
 				Novice::SetWindowMode(kWindowed);
 			}
@@ -154,8 +153,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					);
 
 					currentSceen = PLAY;
-				}
-				else if (title.isExit())
+				} else if (title.isExit())
 				{
 					isRunning = false;
 				}
@@ -273,9 +271,8 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					{
 						qte.Start(QTE_BEGINNER);
 						qteStarted = true;
-					}
-					else if (input.IsKeyTrigger(DIK_2) ||
-					 input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT))
+					} else if (input.IsKeyTrigger(DIK_2) ||
+						input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT))
 					{
 						qte.Start(QTE_ADVANCED);
 						qteStarted = true;
@@ -292,8 +289,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				if (!qte.IsPlaying())
 				{
 					player.Update(input, map);
-				}
-				else if (qte.GetMode() == QTE_BEGINNER)
+				} else if (qte.GetMode() == QTE_BEGINNER)
 				{
 					player.UpdateMove(input, map);
 				}
@@ -409,6 +405,19 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					const bool wasBarrierActive =
 						pink.IsBarrierActive();
 
+					// ボスマップの外に出ないようにする
+					player.ClampToArea(
+						static_cast<float>(kBossMapWidth * kTileSize),
+						static_cast<float>(kBossMapHeight * kTileSize)
+					);
+
+					// カメラ更新
+					camera.Update(player.GetPosition());
+
+					// 描画処理
+					map.DebugBoss(camera);
+					blue_boss.Draw(camera);
+					player.Draw(camera);
 					//==============================
 					// プレイヤーからボスへの攻撃判定
 					//==============================
@@ -425,29 +434,23 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 							size.y / 2.0f
 						};
 
-						// バリア発生中
-						if (pink.IsBarrierActive())
+						// デバッグ表示
+						if (blue_boss.IsPlayerCaptured())
 						{
-							if (pink.TryBreakBarrierObject(
-								player.GetAttackPosition(),
-								halfSize))
-							{
-								player.SetAttackHit();
-							}
+							Novice::ScreenPrintf(
+								10, 150, "CAPTURED"
+							);
 						}
-						// バリアが発生していない場合
-						else
-						{
-							if (pink.IsMeleeHit(
-								player.GetAttackPosition(),
-								halfSize))
-							{
-								pink.TakeDamage(
-									player.GetAttackDamage()
-								);
 
-								player.SetAttackHit();
-							}
+						Novice::ScreenPrintf(
+							10, 200,
+							"DPAD LEFT : BEGINNER"
+						);
+						if (pink.TryBreakBarrierObject(
+							player.GetAttackPosition(),
+							halfSize))
+						{
+							player.SetAttackHit();
 						}
 					}
 
