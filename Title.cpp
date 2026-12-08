@@ -1,12 +1,18 @@
 #include "Title.h"
 
+void Title::LoadResources() {
+	backgroundTextuer_ = Novice::LoadTexture("./Resources/Images/Title.png");
+	menuTextures_[SELECT_TUTORIAL] =
+		Novice::LoadTexture("./Resources/Images/PinkMap.png");
+}
+
 void Title::Initialize()
 {
 	state_ = MAIN_MENU;
 	selectedMode_ = QTE_BEGINNER;
 
 
-	selectMenu_ = SELECT_TUTORIAL;
+	selectMenu_ = SELECT_START;
 	isTutorial_ = false;
 	isStart_ = false;
 	isExit_ = false;
@@ -20,16 +26,16 @@ void Title::UpdateMainMenu(const InputManager& input)
 	{
 		switch (selectMenu_)
 		{
-		case SELECT_TUTORIAL:
+		case SELECT_START:
 			selectMenu_ = SELECT_EXIT;
 			break;
 
-		case SELECT_START:
-			selectMenu_ = SELECT_TUTORIAL;
+		case SELECT_TUTORIAL:
+			selectMenu_ = SELECT_START;
 			break;
 
 		case SELECT_EXIT:
-			selectMenu_ = SELECT_START;
+			selectMenu_ = SELECT_TUTORIAL;
 			break;
 		}
 	}
@@ -40,16 +46,16 @@ void Title::UpdateMainMenu(const InputManager& input)
 	{
 		switch (selectMenu_)
 		{
-		case SELECT_TUTORIAL:
-			selectMenu_ = SELECT_START;
+		case SELECT_START:
+			selectMenu_ = SELECT_TUTORIAL;
 			break;
 
-		case SELECT_START:
+		case SELECT_TUTORIAL:
 			selectMenu_ = SELECT_EXIT;
 			break;
 
 		case SELECT_EXIT:
-			selectMenu_ = SELECT_TUTORIAL;
+			selectMenu_ = SELECT_START;
 			break;
 		}
 	}
@@ -62,14 +68,12 @@ void Title::UpdateMainMenu(const InputManager& input)
 	{
 		switch (selectMenu_)
 		{
-		case SELECT_TUTORIAL:
-			isTutorial_ = true;
-			break;
-
 		case SELECT_START:
 			state_ = MODE_SELECT;
 			break;
-
+		case SELECT_TUTORIAL:
+			isTutorial_ = true;
+			break;
 		case SELECT_EXIT:
 			isExit_ = true;
 			break;
@@ -120,39 +124,28 @@ void Title::Update(const InputManager& input)
 	}
 }
 
-
-
-
 void Title::DrawMainMenu()const
 {
-	int cursorY = 0;
+	int cursorY = 363;
 
 	switch (selectMenu_)
 	{
-	case SELECT_TUTORIAL:
-		cursorY = 300;
-		break;
-
 	case SELECT_START:
-		cursorY = 350;
+		cursorY = 363;
 		break;
-
+	case SELECT_TUTORIAL:
+		cursorY = 435;
+		break;
 	case SELECT_EXIT:
-		cursorY = 400;
+		cursorY = 511;
 		break;
 	}
 
 	Novice::DrawBox(
-		580, cursorY,
+		105, cursorY,
 		10, 10,
 		0.0f, WHITE, kFillModeSolid
 	);
-
-	Novice::ScreenPrintf(600, 150, "GAME TITLE");
-
-	Novice::ScreenPrintf(600, 300, "HOW TO PLAY");
-	Novice::ScreenPrintf(600, 350, "GAME START");
-	Novice::ScreenPrintf(600, 400, "EXIT");
 }
 
 void Title::DrawModeSelect() const
@@ -197,6 +190,9 @@ void Title::DrawModeSelect() const
 
 void Title::Draw() const
 {
+	if (backgroundTextuer_ >= 0) {
+		Novice::DrawSprite(0, 0, backgroundTextuer_, 1.0f, 1.0f, 0.0f, WHITE);
+	}
 	switch (state_)
 	{
 	case MAIN_MENU:
@@ -209,6 +205,13 @@ void Title::Draw() const
 	}
 }
 
+void Title::DrawTutorialBackground() const
+{
+	const int texture = menuTextures_[SELECT_TUTORIAL];
+	if (texture >= 0) {
+		Novice::DrawSprite(0, 0, texture, 1.0f, 1.0f, 0.0f, WHITE);
+	}
+}
 
 bool Title::isTutorial()const
 {

@@ -7,6 +7,7 @@
 #include "Player.h"
 #include "Boss.h"
 #include "GameConfig.h"
+#include "GameSprites.h"
 #include "Map.h"
 #include "Camera.h"
 #include "Pink.h"
@@ -14,6 +15,7 @@
 #include "Green_BOSS.h"
 #include "QTESystem.h"
 #include "Title.h"
+#include "Tutorial.h"
 
 #pragma comment(lib, "Xinput.lib")
 
@@ -41,6 +43,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 	// ライブラリの初期化
 	Novice::Initialize(kWindowTitle, kWindowWidth, kWindowHeight);
+	GameSprites::Load();
 
 	bool isFullScreen = false;
 
@@ -74,7 +77,10 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 	QTESystem qte;
 	qte.Initialize();
 
+	Tutorial tutorial;
+
 	Title title;
+	title.LoadResources();
 	title.Initialize();
 
 	QTEMode selectedMode = QTE_BEGINNER;
@@ -138,11 +144,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 		{
 			//SPACEかAボタンを押したら
 			title.Update(input);
-			/*	if (title.isTutorial())
+				if (title.isTutorial())
 				{
-
+					qte.Reset();
+					currentBoss = BossType::Tutorial;
+					currentSceen = BOSS;
+					break;
 				}
-				else*/ if (title.isStart())
+				else if (title.isStart())
 				{
 					selectedMode = title.GetMode();
 					player.Initialize();
@@ -665,7 +674,15 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 			case BossType::Tutorial:
 			{
-				// TODO：チュートリアルの実装
+				if (tutorial.Update(input, qte)) {
+					qte.Reset();
+					title.Initialize();
+					currentSceen = TITLE;
+					break;
+				}
+
+				title.DrawTutorialBackground();
+				tutorial.Draw(qte);
 				break;
 			}
 			}

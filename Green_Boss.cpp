@@ -1,6 +1,7 @@
 #include "Green_Boss.h"
 #include "Camera.h"
 #include "Collision.h"
+#include "GameSprites.h"
 
 #include <Novice.h>
 #include <cmath>
@@ -111,38 +112,20 @@ void Green::Draw(const Camera& camera) {
 		if (mark.life.IsFinished()) {
 			continue;
 		}
-		const Vector2 center = mark.position;
-		const Vector2 side = mark.side;
-		const Vector2 forward = { side.y,-side.x };
-		const auto toScreen = [&](float along, float across) {
-			return camera.WorldToScreen({
-				center.x + forward.x * along + side.x * across,
-				center.y + forward.y * along + side.y * across
-				});
-			};
 
-		const auto drawTriangle = [](Vector2 a, Vector2 b, Vector2 c, unsigned int color) {
-			Novice::DrawTriangle(
-				static_cast<int>(a.x), static_cast<int>(a.y),
-				static_cast<int>(b.x), static_cast<int>(b.y),
-				static_cast<int>(c.x), static_cast<int>(c.y),
-				color, kFillModeSolid
-			);
-			};
-
-		const Vector2 root = toScreen(-16.0f, 0.0f);
+		const float angle = std::atan2(-mark.side.x, mark.side.y);
+		const float diameter = kWindBladeRadius * 2.0f;
 		for (int lane = -1; lane <= 1; ++lane) {
 			const float spread = static_cast<float>(lane);
-			const float tipAlong = lane == 0 ? 32.0f : 12.0f;
-			const float edgeAlong = lane == 0 ? 3.0f : -2.0f;
-			const Vector2 tip = toScreen(tipAlong, spread * 50.0f);
-			const Vector2 edgeA = toScreen(edgeAlong, spread * 26.0f - 8.0f);
-			const Vector2 edgeB = toScreen(edgeAlong, spread * 26.0f + 8.0f);
-
-			drawTriangle(root, edgeA, tip, 0xC8FFDDFF);
-			drawTriangle(root, tip, edgeB, 0x55DDAAFF);
+			const float offset = spread * kWindBladeSideSpacing;
+			const Vector2 screen = camera.WorldToScreen({
+				mark.position.x + mark.side.x * offset,
+				mark.position.y + mark.side.y * offset
+			});
+			GameSprites::windBlade.Draw(
+				screen, { diameter, diameter }, angle + spread * 0.45f
+			);
 		}
-
 	}
 	Boss::Draw(camera);
 	if (state_ == State::Hover) {
@@ -170,10 +153,7 @@ void Green::Draw(const Camera& camera) {
 			GetWindPosition(kWindSpeed, angle)
 		);
 
-		Novice::DrawEllipse(
-			static_cast<int>(screen.x), static_cast<int>(screen.y),
-			18, 18, 0.0f, 0x66FFDDAA, kFillModeWireFrame
-		);
+		GameSprites::windBullet.Draw(screen, { 36.0f, 36.0f });
 	}
 }
 
@@ -436,30 +416,14 @@ void Green::DrawPlants(const Camera& camera) const {
 		Novice::DrawEllipse(x + 9, y - 8, 15, 9, 0.5f, 0x88EE66FF, kFillModeSolid);
 	}
 }
-void Green::DrawTornado(const Camera& camera)const {
-	const int elapsed = timer_.GetElapsed();
-
+void Green::DrawTornado(const Camera& camera) const {
 	const Vector2 screen = camera.WorldToScreen(
 		GetWindPosition(kTornadoSpeed, windAngle_)
 	);
-
-	const int x = static_cast<int>(screen.x);
-	const int y = static_cast<int>(screen.y);
-
-	for (int ring = 0;ring < 7;++ring) {
-		const float phase = static_cast<float>(elapsed) * 0.25f
-			+ static_cast<float>(ring) * 0.8f;
-		const int sway = static_cast<int>(std::sin(phase) * (3.0f + ring));
-		const int width = 12 + ring * 5;
-
-		Novice::DrawEllipse(
-			x + sway, y - ring * 8,
-
-			width, 7, 0.0f,
-			ring % 2 == 0 ? 0x88FFCCFF : 0xCCFFEEFF,
-			kFillModeWireFrame
-		);
-	}
+	GameSprites::tornado.Draw(
+		{ screen.x, screen.y - 18.0f }, { 84.0f, 72.0f },
+		0.0f, timer_.GetElapsed() / 8
+	);
 }
 void Green::DrawRoot(const Camera& camera) const {
 	const Vector2 screen = camera.WorldToScreen(rootPosition_);

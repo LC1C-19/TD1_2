@@ -1,6 +1,7 @@
 #include "Player.h"
 #include "Camera.h"
 #include "Map.h"
+#include "GameSprites.h"
 
 #include <Novice.h>
 #include <math.h>
@@ -328,15 +329,11 @@ void Player::DrawBullets(const Camera& camera)const
 	{
 		if (bullets_[i].isActive)
 		{
-			Vector2 screenPosition = camera.WorldToScreen(bullets_[i].position);
-
-			Novice::DrawEllipse(
-				static_cast<int>(screenPosition.x),
-				static_cast<int>(screenPosition.y),
-				static_cast<int>(bullets_[i].radius),
-				static_cast<int>(bullets_[i].radius),
-				0.0f, RED, kFillModeSolid
-			);
+			const Bullet& bullet = bullets_[i];
+			const Vector2 screen = camera.WorldToScreen(bullet.position);
+			const float diameter = bullet.radius * 2.0f;
+			const float angle = std::atan2(bullet.velocity.y, bullet.velocity.x);
+			GameSprites::playerBullet.Draw(screen, { diameter, diameter }, angle);
 		}
 
 	}

@@ -6,6 +6,19 @@
 #include <stdio.h>
 #define _USE_MATH_DEFINES
 #include <math.h>
+#include "GameSprites.h"
+
+namespace {
+	const GameSprites::Sprite* GetButtonSprite(QTECommand command, bool useKeyboardIcons) {
+		switch (command) {
+		case CMD_A: return useKeyboardIcons ? &GameSprites::keyK : &GameSprites::buttonA;
+		case CMD_B: return useKeyboardIcons ? &GameSprites::keyL : &GameSprites::buttonB;
+		case CMD_X: return useKeyboardIcons ? &GameSprites::keyJ : &GameSprites::buttonX;
+		case CMD_Y: return useKeyboardIcons ? &GameSprites::keyI : &GameSprites::buttonY;
+		default: return nullptr;
+		}
+	}
+}
 
 // 初期化
 void QTESystem::Initialize()
@@ -37,9 +50,6 @@ void QTESystem::Initialize()
 		}
 	}
 
-	arrowTexture_ = Novice::LoadTexture("./Resources/Images/CommandArrow.png");
-
-	arrowScale_ = 2.0f;
 }
 
 // QTE開始
@@ -304,6 +314,8 @@ QTECommand QTESystem::GetStickInput(
 // QTE更新
 void QTESystem::Update(const InputManager& input)
 {
+	useKeyboardIcons_ = !input.IsControllerConnected();
+
 	if (state_ != QTE_PLAYING)
 	{
 		return;
@@ -430,34 +442,12 @@ const char* QTESystem::GetCommandText(
 
 
 void QTESystem::DrawCommandArrow(
-	QTECommand command,
-	int centerX,
-	int centerY,
-	unsigned int color
+	QTECommand command, int centerX, int centerY, unsigned int color
 ) const
 {
-	// 回転角度を取得
-	float angle = GetCommandAngle(command);
-
-	// 画像の表示サイズを計算
-	float arrowSize = 32.0f * arrowScale_;
-	float halfSize = arrowSize / 2.0f;
-	float offsetX = halfSize * cosf(angle)
-		- halfSize * sinf(angle);
-
-	float offsetY = halfSize * sinf(angle)
-		+ halfSize * cosf(angle);
-
-	// 描画座標を計算
-	float drawX = centerX - offsetX;
-	float drawY = centerY - offsetY;
-	// DrawSpriteで描画
-	Novice::DrawSprite(
-		static_cast<int>(drawX),
-		static_cast<int>(drawY),
-		arrowTexture_,
-		arrowScale_, arrowScale_,
-		angle, color
+	GameSprites::commandArrow.Draw(
+		{ static_cast<float>(centerX), static_cast<float>(centerY) },
+		{ 64.0f, 64.0f }, GetCommandAngle(command), 0, color
 	);
 }
 
@@ -469,61 +459,19 @@ void QTESystem::Debug()
 
 void QTESystem::DrawXboxButtons() const
 {
-	Vector2 buttonAPos = { buttonCenterX_, buttonCenterY_ + buttonDistance_ };
-	Vector2 buttonBPos = { buttonCenterX_ + buttonDistance_, buttonCenterY_ };
-	Vector2 buttonXPos = { buttonCenterX_ - buttonDistance_, buttonCenterY_ };
-	Vector2 buttonYPos = { buttonCenterX_, buttonCenterY_ - buttonDistance_ };
+	const QTECommand correct = commands_[currentSet_][currentCommand_];
+	const float diameter = static_cast<float>(buttonRadius_ * 2);
+	const auto drawButton = [&](QTECommand command, Vector2 center) {
+		const unsigned int color = command == correct ? WHITE : 0x777777FF;
+		GetButtonSprite(command, useKeyboardIcons_)->Draw(
+			center, { diameter, diameter }, 0.0f, 0, color
+		);
+	};
 
-	QTECommand correct = commands_[currentSet_][currentCommand_];
-
-	unsigned int colorA = 0x333333FF;
-	unsigned int colorB = 0x333333FF;
-	unsigned int colorX = 0x333333FF;
-	unsigned int colorY = 0x333333FF;
-
-	if (correct == CMD_A)
-	{
-		colorA = 0x459B42FF;
-	}
-	else if (correct == CMD_B)
-	{
-		colorB = 0xD64545FF;
-	}
-	else if (correct == CMD_X)
-	{
-		colorX = 0x3289D5FF;
-	}
-	else if (correct == CMD_Y)
-	{
-		colorY = 0xE7C33BFF;
-	}
-
-
-	Novice::DrawEllipse(
-		static_cast<int>(buttonAPos.x),
-		static_cast<int>(buttonAPos.y),
-		buttonRadius_, buttonRadius_,
-		0.0f, colorA, kFillModeSolid
-	);
-
-	Novice::DrawEllipse(
-		static_cast<int>(buttonBPos.x),
-		static_cast<int>(buttonBPos.y),
-		buttonRadius_, buttonRadius_,
-		0.0f, colorB, kFillModeSolid
-	);
-	Novice::DrawEllipse(
-		static_cast<int>(buttonXPos.x),
-		static_cast<int>(buttonXPos.y),
-		buttonRadius_, buttonRadius_,
-		0.0f, colorX, kFillModeSolid
-	);
-	Novice::DrawEllipse(
-		static_cast<int>(buttonYPos.x),
-		static_cast<int>(buttonYPos.y),
-		buttonRadius_, buttonRadius_,
-		0.0f, colorY, kFillModeSolid
-	);
+	drawButton(CMD_A, { buttonCenterX_, buttonCenterY_ + buttonDistance_ });
+	drawButton(CMD_B, { buttonCenterX_ + buttonDistance_, buttonCenterY_ });
+	drawButton(CMD_X, { buttonCenterX_ - buttonDistance_, buttonCenterY_ });
+	drawButton(CMD_Y, { buttonCenterX_, buttonCenterY_ - buttonDistance_ });
 }
 
 // 描画
@@ -534,12 +482,9 @@ void QTESystem::Draw() const
 		return;
 	}
 
-	// QTE背景
-	Novice::DrawBox(
-		290, 150, 700, 350,
-		0.0f, 0x202030FF,
-		kFillModeSolid
-	);
+	// 背景の色を抑えて、コマンドを読みやすくする。
+	Novice::DrawBox(290, 150, 700, 350, 0.0f, 0x101A2A80, kFillModeSolid);
+	GameSprites::qtePanel.Draw({ 640.0f, 325.0f }, { 700.0f, 350.0f });
 
 	if (state_ == QTE_SUCCESS)
 	{
@@ -570,11 +515,6 @@ void QTESystem::Draw() const
 
 		return;
 	}
-
-	Novice::ScreenPrintf(
-		520, 180,
-		"BREAK COMBO"
-	);
 
 	Novice::ScreenPrintf(
 		500, 220,
@@ -630,9 +570,15 @@ void QTESystem::Draw() const
 				WHITE
 			);
 		}
+		else if (const GameSprites::Sprite* button = GetButtonSprite(command, useKeyboardIcons_))
+		{
+			button->Draw(
+				{ static_cast<float>(x + boxWidth / 2), static_cast<float>(y + boxHeight / 2) },
+				{ 56.0f, 56.0f }
+			);
+		}
 		else
 		{
-			// 初心者はXYABを表示
 			Novice::ScreenPrintf(
 				x + boxWidth / 2 - 4,
 				y + boxHeight / 2 - 8,
