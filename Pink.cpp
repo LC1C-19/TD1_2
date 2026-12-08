@@ -246,8 +246,8 @@ void Pink::UpdateState(Vector2 playerPosition) {
 		}
 		break;
 	case State::Strike:
-		//打撃は短め
-		if (state_.timer >= 45) {
+		if (state_.timer >= kStrikeTotalTime)
+		{
 			ChangeState(State::Hover);
 		}
 		break;
@@ -376,7 +376,42 @@ void Pink::DrawAttack(const Camera& camera) {
 		DrawFloatingObjects(camera);
 		break;
 	case State::Strike:
+	{
 		Novice::ScreenPrintf(10, 80, "Boss State : Strike");
+
+		Vector2 screenPosition =
+			camera.WorldToScreen(GetPosition());
+
+		// 攻撃の予備動作
+		if (state_.timer < kStrikeWarningTime)
+		{
+			Novice::DrawEllipse(
+				static_cast<int>(screenPosition.x),
+				static_cast<int>(screenPosition.y),
+				static_cast<int>(kStrikeRadius),
+				static_cast<int>(kStrikeRadius),
+				0.0f,
+				0xFF000080,
+				kFillModeWireFrame
+			);
+		}
+		// 攻撃発生中
+		else if (state_.timer <
+			kStrikeWarningTime + kStrikeActiveTime)
+		{
+			Novice::DrawEllipse(
+				static_cast<int>(screenPosition.x),
+				static_cast<int>(screenPosition.y),
+				static_cast<int>(kStrikeRadius),
+				static_cast<int>(kStrikeRadius),
+				0.0f,
+				0xFF000080,
+				kFillModeSolid
+			);
+		}
+
+		break;
+	}
 		break;
 	case State::Stunned:
 		Novice::ScreenPrintf(10, 80, "Boss State : stunned");
@@ -695,4 +730,64 @@ void Pink::DrawMagma(const Camera& camera) {
 			0.0f, magma.remainTimer.GetElapsed() / 8
 		);
 	}
+}
+bool Pink::IsThrowObjectHit(
+	Vector2 playerPosition,
+	Vector2 playerHalfSize
+) const
+{
+	// 物体を投げている間だけ判定する
+	if (state_.current != State::ThrowObjects)
+	{
+		return false;
+	}
+
+	const float radius = 13.0f;
+
+	// すべての物体を確認する
+	for (const auto& object : floatingObjects_)
+	{
+		if (collision::IntersectsBoxEllipse(
+			playerPosition,
+			playerHalfSize,
+			object.position,
+			{ radius, radius }))
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool Pink::IsStrikeHit(
+	Vector2 playerPosition,
+	Vector2 playerHalfSize
+) const
+{
+	// 打撃状態でなければ判定しない
+	if (state_.current != State::Strike)
+	{
+		return false;
+	}
+
+	// 予備動作中は判定しない
+	if (state_.timer < kStrikeWarningTime)
+	{
+		return false;
+	}
+
+	// 攻撃終了後は判定しない
+	if (state_.timer >=
+		kStrikeWarningTime + kStrikeActiveTime)
+	{
+		return false;
+	}
+
+	return collision::IntersectsBoxEllipse(
+		playerPosition,
+		playerHalfSize,
+		GetPosition(),
+		{ kStrikeRadius, kStrikeRadius }
+	);
 }

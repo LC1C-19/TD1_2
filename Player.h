@@ -21,7 +21,7 @@ class Player
 {
 public:
 	void Initialize();
-	void Update(const InputManager& input, const Map& map);
+	void Update(const InputManager& input, const Map& map, bool canMove = true);
 	void UpdateMove(const InputManager& input, const Map& map);
 	void ClampToArea(float areaWidth, float areaHeight);
 	Vector2 GetPosition() const;

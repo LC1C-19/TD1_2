@@ -25,7 +25,7 @@ public:
 		Vector2 playerPosition,
 		Vector2 playerSize);
 
-	void TakeDamage(int damage);
+	virtual void TakeDamage(int damage);
 	int GetHp() const;
 	int GetMaxHp() const;
 	bool IsDead() const;
@@ -45,7 +45,7 @@ public:
 protected:
 	void ClearBullets();
 	Vector2 GetPosition() const;
-
+	void Heal(int amount);
 	static float TurnToward(
 		float currentAngle,
 		Vector2 origin,

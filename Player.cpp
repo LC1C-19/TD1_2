@@ -30,13 +30,36 @@ void Player::Initialize()
 	}
 }
 
-void Player::Update(const InputManager& input, const Map& map)
+void Player::Update(
+	const InputManager& input,
+	const Map& map,
+	bool canMove
+)
 {
 	switch (state_)
 	{
 	case Player::NORMAL:
 	{
-		UpdateMove(input, map);
+		if (canMove)
+		{
+			UpdateMove(input, map);
+		}
+		else
+		{
+			// 拘束中は方向転換だけ行う
+			Vector2 move = input.GetMoveDirection();
+
+			float length = sqrtf(
+				move.x * move.x +
+				move.y * move.y
+			);
+
+			if (length > 0.01f)
+			{
+				direction_.x = move.x / length;
+				direction_.y = move.y / length;
+			}
+		}
 
 		if (input.IsButtonTrigger(XINPUT_GAMEPAD_A) ||
 			input.IsKeyTrigger(DIK_K))
@@ -44,13 +67,14 @@ void Player::Update(const InputManager& input, const Map& map)
 			state_ = ATTACK_A;
 			attackTimer_.Start(15);
 
-			attackDamage_ = 20;
+			attackDamage_ = 30;
 			attackSize = { 60.0f,60.0f };
 			isAttackActive = false;
 			hasAttackHit_ = false;
 		}
-		else if (input.IsButtonTrigger(XINPUT_GAMEPAD_B) ||
-				input.IsKeyTrigger(DIK_L))
+		else if (canMove &&
+		(input.IsButtonTrigger(XINPUT_GAMEPAD_B) ||
+		 input.IsKeyTrigger(DIK_L)))
 		{
 			state_ = ATTACK_B;
 			attackTimer_.Start(35);

@@ -91,6 +91,10 @@ void Green::Update(Vector2 playerPosition) {
 			state_ = State::VineBind;
 			timer_.Start(kVineBindFrames);
 			break;
+		case State::Stunned:
+			state_ = State::Hover;
+			timer_.Start(kHoverFrames);
+			break;
 		case State::WindShot:
 		case State::Tornado:
 		case State::RootSpike:
@@ -157,36 +161,60 @@ void Green::Draw(const Camera& camera) {
 	}
 }
 
-void Green::TakeDamage(int damage) {
-	if (damage <= 0 || hp_ <= 0) {
+void Green::TakeDamage(int damage)
+{
+	if (damage <= 0 ||
+	IsDead() ||
+	isPlantActive_)
+	{
 		return;
 	}
-	hp_ = damage >= hp_ ? 0 : hp_ - damage;
 
-	//hpが半分以下になったとき、戦闘中に1度だけ召喚する
-	if (hp_ > 0 && hp_ <= kMaxHp / 2 && !hasSummonedPlant_) {
+	// 親クラスのHPを減らす
+	Boss::TakeDamage(damage);
+
+	// 撃破された場合
+	if (IsDead())
+	{
+		return;
+	}
+
+	// HPが半分以下になったら植物を召喚
+	if (GetHp() <= GetMaxHp() / 2 &&
+		!hasSummonedPlant_)
+	{
 		SummonPlants();
 	}
-	if (hp_ <= 0) {
-		return;
-	}
-	const int kHealAmount = 2;
+
+	const int kHealAmount = 200;
 	int healAmount = 0;
-	if (!hasHealedAtHalf_ && hp_ <= kMaxHp / 2) {
+
+	// HPが半分以下になったら回復
+	if (!hasHealedAtHalf_ &&
+		GetHp() <= GetMaxHp() / 2)
+	{
 		hasHealedAtHalf_ = true;
 		healAmount += kHealAmount;
 	}
-	if (!hasHealedAtQuarter_ && hp_ <= kMaxHp / 4) {
+
+	// HPが4分の1以下になったら回復
+	if (!hasHealedAtQuarter_ &&
+		GetHp() <= GetMaxHp() / 4)
+	{
 		hasHealedAtQuarter_ = true;
 		healAmount += kHealAmount;
 	}
-	hp_ = (std::min)(hp_ + healAmount, kMaxHp);
+
+	// HPを回復
+	Heal(healAmount);
 }
+
+
 
 bool Green::TryHitBody(
 	Vector2 attackCenter, Vector2 attackHalfSize, int damage
 ) {
-	if (hp_ <= 0 || damage <= 0) {
+	if (IsDead() || damage <= 0) {
 		return false;
 	}
 	if (!collision::IntersectsBoxEllipse(
@@ -208,12 +236,15 @@ void Green::SummonPlants() {
 		const float offsetX = static_cast<float>(i - 1) * 110.0f;
 		const float offsetY = i == 1 ? 140.0f : 70.0f;
 
+		plantHp_[i] = kPlantMaxHp;
+
 		PlantPositions_[i] = {
 			std::clamp(origin.x + offsetX,kMargin,kMapWidthPx - kMargin),
 			std::clamp(origin.y + offsetY,kMargin,kMapHeightPx - kMargin)
 		};
 	}
 	hasSummonedPlant_ = true;
+	isPlantActive_ = true;
 }
 
 void Green::StartDash() {
@@ -342,6 +373,10 @@ Vector2 Green::GetWindPosition(float speed, float angle) const {
 	};
 }
 bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
+	if (state_ == State::Stunned)
+	{
+		return false;
+	}
 	for (const WindBladeMark& mark : windBladeMarks_) {
 		if (mark.life.IsFinished()) {
 			continue;
@@ -364,7 +399,7 @@ bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
 	case State::WindShot:
 		for (int lane = -1;lane <= 1;++lane) {
 			const float angle = windAngle_
-				+ kWindSpeed * static_cast<float>(lane);
+				+ kWindSpread * static_cast<float>(lane);
 
 			if (collision::IntersectsBoxEllipse(
 				playerPosition, playerHalfSize,
@@ -403,20 +438,59 @@ bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
 	return false;
 }
 
-void Green::DrawPlants(const Camera& camera) const {
-	if (!hasSummonedPlant_) {
+void Green::DrawPlants(const Camera& camera) const
+{
+	if (!isPlantActive_)
+	{
 		return;
 	}
-	for (const Vector2& position : PlantPositions_) {
-		const Vector2 screen = camera.WorldToScreen(position);
+
+	for (int i = 0; i < kPlantCount; i++)
+	{
+		// 破壊済みの植物は描画しない
+		if (plantHp_[i] <= 0)
+		{
+			continue;
+		}
+
+		const Vector2 screen =
+			camera.WorldToScreen(PlantPositions_[i]);
+
 		const int x = static_cast<int>(screen.x);
 		const int y = static_cast<int>(screen.y);
 
-		Novice::DrawEllipse(x, y, 18, 12, -0.5f, 0x44BB55FF, kFillModeSolid);
-		Novice::DrawEllipse(x + 9, y - 8, 15, 9, 0.5f, 0x88EE66FF, kFillModeSolid);
+		Novice::DrawEllipse(
+			x, y,
+			18, 12, -0.5f,
+			0x44BB55FF, kFillModeSolid
+		);
+
+		Novice::DrawEllipse(
+			x + 9, y - 8,
+			15, 9, 0.5f,
+			0x88EE66FF, kFillModeSolid
+		);
+
+		// 植物のHPゲージ
+		Novice::DrawBox(
+			x - 18, y + 25,
+			36, 6,
+			0.0f, 0x333333FF,
+			kFillModeSolid
+		);
+
+		Novice::DrawBox(
+			x - 18, y + 25,
+			12 * plantHp_[i], 6,
+			0.0f, 0x88EE66FF,
+			kFillModeSolid
+		);
 	}
 }
-void Green::DrawTornado(const Camera& camera) const {
+
+void Green::DrawTornado(const Camera& camera)const {
+	const int elapsed = timer_.GetElapsed();
+
 	const Vector2 screen = camera.WorldToScreen(
 		GetWindPosition(kTornadoSpeed, windAngle_)
 	);
@@ -463,4 +537,85 @@ void Green::DrawVine(const Camera& camera)const {
 		Novice::DrawEllipse(x, y, 30, 7, 0.7f, 0x44BB44FF, kFillModeSolid);
 		Novice::DrawEllipse(x, y, 30, 7, -0.7f, 0x66DD44DD, kFillModeSolid);
 	}
+}
+
+bool Green::TryBreakPlant(
+	Vector2 attackCenter,
+	Vector2 attackHalfSize)
+{
+	// 植物ギミックが発生していない場合
+	if (!isPlantActive_)
+	{
+		return false;
+	}
+
+	for (int i = 0; i < kPlantCount; i++)
+	{
+		// 破壊済みの植物は無視
+		if (plantHp_[i] <= 0)
+		{
+			continue;
+		}
+
+		// 植物と攻撃の当たり判定
+		if (collision::IntersectsBoxEllipse(
+			attackCenter,
+			attackHalfSize,
+			PlantPositions_[i],
+			{ kPlantRadius, kPlantRadius }))
+		{
+			plantHp_[i]--;
+
+			// 全ての植物が破壊されたか確認
+			bool isAllBroken = true;
+
+			for (int j = 0; j < kPlantCount; j++)
+			{
+				if (plantHp_[j] > 0)
+				{
+					isAllBroken = false;
+					break;
+				}
+			}
+
+			if (isAllBroken)
+			{
+				BreakPlants();
+			}
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void Green::BreakPlants()
+{
+	// 植物ギミック終了
+	isPlantActive_ = false;
+
+	// ブレイク状態へ移行
+	state_ = State::Stunned;
+
+	timer_.Start(kStunnedTime);
+
+	// 共通弾を消す
+	ClearBullets();
+
+	// 残っている風の刃を消す
+	for (int i = 0; i < kMaxWindBladeMarks; i++)
+	{
+		windBladeMarks_[i].life.Reset();
+	}
+}
+
+bool Green::IsPlantActive() const
+{
+	return isPlantActive_;
+}
+
+bool Green::IsStunned() const
+{
+	return state_ == State::Stunned;
 }
