@@ -16,4 +16,6 @@ public:
 private:
 	Camera camera_;
 	bool hasHitPracticeDummy_ = false;
+	bool isComplete_ = false;
+	bool returnToTitleSelected_ = true;
 };

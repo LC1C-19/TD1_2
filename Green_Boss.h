@@ -77,6 +77,7 @@ private:
 	Vector2 vinePosition_ = {};
 	Vector2 rootPosition_ = {};
 	Vector2 PlantPositions_[kPlantCount] = {};
+	Vector2 plantDirections_[kPlantCount] = {};
 	Vector2 GetWindPosition(float speed, float angle) const;
 	Vector2 GetDashPosition(float distance) const;
 	int GetWindBladeFrame()const;
@@ -89,6 +90,7 @@ private:
 	void DrawVine(const Camera& camera)const;
 	void UpdateWindBladeTrail();
 	void SummonPlants();
+	void UpdatePlants(Vector2 playerPosition);
 	void MoveDash();
 	void StartDash();
 	void DrawRoot(const Camera& camera)const;
@@ -105,6 +107,7 @@ private:
 	static constexpr int kStunnedTime = 180;
 
 	int plantHp_[kPlantCount] = {};
+	int plantAnimationFrame_ = 0;
 	bool isPlantActive_ = false;
 
 	void BreakPlants();

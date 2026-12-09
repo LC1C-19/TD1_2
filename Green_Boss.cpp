@@ -29,6 +29,9 @@ namespace {
 	const int kVineRadiusY = 24;
 	const int kWindBladeSpawnInterval = 4;
 	const int kWindBladeLifeFrames = 120;
+	constexpr int kPlantFramesPerPose = 12;
+	constexpr float kPlantMoveSpeed = 1.2f;
+	constexpr float kPlantStopDistance = 52.0f;
 }
 
 Green::Green() : Boss(96.0f) {
@@ -36,6 +39,10 @@ Green::Green() : Boss(96.0f) {
 }
 
 void Green::Update(Vector2 playerPosition) {
+	if (isPlantActive_) {
+		UpdatePlants(playerPosition);
+	}
+
 	if (state_ == State::Dash) {
 		MoveDash();
 	}
@@ -149,6 +156,23 @@ void Green::Draw(const Camera& camera) {
 			);
 		}
 	}
+	if (state_ == State::Dash) {
+		constexpr int kAfterimageCount = 3;
+		constexpr int kAfterimageFrameSpacing = 3;
+		const int drawRadius = GetDrawRadius();
+
+		for (int i = kAfterimageCount; i >= 1; --i) {
+			const int frame = timer_.GetElapsed() - i * kAfterimageFrameSpacing;
+			if (frame < 0) {
+				continue;
+			}
+
+			const float distance = static_cast<float>(frame) * kDashSpeed;
+			const Vector2 screen = camera.WorldToScreen(GetDashPosition(distance));
+			const unsigned int alpha = 0xA0u - static_cast<unsigned int>(i) * 0x28u;
+			DrawBodyCircle(screen, drawRadius, alpha);
+		}
+	}
 	Boss::Draw(camera);
 	if (state_ == State::Hover) {
 		return;
@@ -228,7 +252,7 @@ void Green::TakeDamage(int damage)
 }
 
 bool Green::IsDefeated() const {
-	return hp_ <= 0;
+	return IsDead();
 }
 
 bool Green::TryHitBody(
@@ -257,14 +281,39 @@ void Green::SummonPlants() {
 		const float offsetY = i == 1 ? 140.0f : 70.0f;
 
 		plantHp_[i] = kPlantMaxHp;
+		plantDirections_[i] = { 0.0f, 1.0f };
 
 		PlantPositions_[i] = {
 			std::clamp(origin.x + offsetX,kMargin,kMapWidthPx - kMargin),
 			std::clamp(origin.y + offsetY,kMargin,kMapHeightPx - kMargin)
 		};
 	}
+	plantAnimationFrame_ = 0;
 	hasSummonedPlant_ = true;
 	isPlantActive_ = true;
+}
+
+void Green::UpdatePlants(Vector2 playerPosition) {
+	const int cycleFrames = kPlantFramesPerPose * GameSprites::mandragora.frameCount;
+	plantAnimationFrame_ = (plantAnimationFrame_ + 1) % cycleFrames;
+
+	for (int i = 0; i < kPlantCount; ++i) {
+		if (plantHp_[i] <= 0) {
+			continue;
+		}
+
+		Vector2& position = PlantPositions_[i];
+		const Vector2 toPlayer = { playerPosition.x - position.x, playerPosition.y - position.y };
+		const float distance = std::hypot(toPlayer.x, toPlayer.y);
+		if (distance <= kPlantStopDistance) {
+			continue;
+		}
+
+		const float step = (std::min)(kPlantMoveSpeed, distance - kPlantStopDistance);
+		plantDirections_[i] = toPlayer;
+		position.x += toPlayer.x * (step / distance);
+		position.y += toPlayer.y * (step / distance);
+	}
 }
 
 void Green::StartDash() {
@@ -499,16 +548,21 @@ void Green::DrawPlants(const Camera& camera) const {
 		const int x = static_cast<int>(screen.x);
 		const int y = static_cast<int>(screen.y);
 
-		Novice::DrawEllipse(
-			x, y,
-			18, 12, -0.5f,
-			0x44BB55FF, kFillModeSolid
-		);
+		const Vector2 direction = plantDirections_[i];
+		const GameSprites::Sprite* sprite = &GameSprites::mandragora;
+		float width = 64.0f;
+		if (std::abs(direction.x) > std::abs(direction.y)) {
+			sprite = &GameSprites::mandragoraRight;
+			if (direction.x < 0.0f) {
+				width = -width;
+			}
+		} else if (direction.y < 0.0f) {
+			sprite = &GameSprites::mandragoraBehind;
+		}
 
-		Novice::DrawEllipse(
-			x + 9, y - 8,
-			15, 9, 0.5f,
-			0x88EE66FF, kFillModeSolid
+		sprite->Draw(
+			{ screen.x, screen.y - 8.0f }, { width, 64.0f },
+			0.0f, plantAnimationFrame_ / kPlantFramesPerPose
 		);
 
 		// 植物のHPゲージ
@@ -528,10 +582,7 @@ void Green::DrawPlants(const Camera& camera) const {
 	}
 }
 
-void Green::DrawTornado(const Camera& camera) const
-{
-	const int elapsed = timer_.GetElapsed();
-
+void Green::DrawTornado(const Camera& camera)const {
 	const Vector2 screen = camera.WorldToScreen(
 		GetWindPosition(kTornadoSpeed, windAngle_)
 	);

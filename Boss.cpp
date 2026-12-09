@@ -210,22 +210,7 @@ void Boss::Draw(const Camera& camera)
 	Vector2 bossScreenPosition =
 		camera.WorldToScreen(position_);
 
-	const float kSmallScale = 0.3f;
-	float scale = 1.0f;
-
-	if (isWarpWarning_) {
-		const float t = static_cast<float>(warpTimer_.GetRemaining())
-			/ kWarpWanringFrames;
-		scale = kSmallScale + (1.0f - kSmallScale) * t;
-	}
-	else if (!warpArrivalTimer_.IsFinished()) {
-		const float t = static_cast<float>(warpArrivalTimer_.GetElapsed())
-			/ kWarpArrivalFrames;
-		scale = kSmallScale + (1.0f - kSmallScale) * t;
-	}
-	const int drawRadius = static_cast<int>(radius_ * scale);
-
-	DrawBody(bossScreenPosition, drawRadius);
+	DrawBody(bossScreenPosition, GetDrawRadius());
 
 
 	for (int i = 0; i < kMaxBullets; i++)
@@ -243,10 +228,31 @@ void Boss::Draw(const Camera& camera)
 	}
 }
 
-void Boss::DrawBody(Vector2 screen, int drawRadius)const {
+int Boss::GetDrawRadius() const {
+	const float kSmallScale = 0.3f;
+	float scale = 1.0f;
+
+	if (isWarpWarning_) {
+		const float t = static_cast<float>(warpTimer_.GetRemaining())
+			/ kWarpWanringFrames;
+		scale = kSmallScale + (1.0f - kSmallScale) * t;
+	}
+	else if (!warpArrivalTimer_.IsFinished()) {
+		const float t = static_cast<float>(warpArrivalTimer_.GetElapsed())
+			/ kWarpArrivalFrames;
+		scale = kSmallScale + (1.0f - kSmallScale) * t;
+	}
+	return static_cast<int>(radius_ * scale);
+}
+
+void Boss::DrawBody(Vector2 screen, int drawRadius) const {
+	DrawBodyCircle(screen, drawRadius, 0xFFu);
+}
+
+void Boss::DrawBodyCircle(Vector2 screen, int drawRadius, unsigned int alpha) {
 	Novice::DrawEllipse(
 		static_cast<int>(screen.x), static_cast<int>(screen.y),
-		drawRadius, drawRadius, 0.0f, RED, kFillModeSolid
+		drawRadius, drawRadius, 0.0f, (RED & 0xFFFFFF00u) | alpha, kFillModeSolid
 	);
 }
 
