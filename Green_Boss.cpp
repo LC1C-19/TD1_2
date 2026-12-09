@@ -10,17 +10,17 @@
 
 namespace {
 	const int kHoverFrames = 120;
-	const int kWindFrames = 45;
+	const int kWindFrames = 90;
 	const float kDashMargin = 30.0f;
 	const float kDashAfterBounce = 252.0f;
 	const int kWindBladeDelayFrames = 8;
 	const float kWindBladeSideSpacing = 30.0f;
 	const int kWindBladeRadius = 20;
 	const float kDashSpeed = 14.0f;
-	const float kWindSpeed = 6.0f;
+	const float kWindSpeed = 10.0f;
 	const float kWindSpread = 0.25f;
-	const int kTornadoFrames = 100;
-	const float kTornadoSpeed = 3.0f;
+	const int kTornadoFrames = 150;
+	const float kTornadoSpeed = 5.0f;
 	const int kRootWarningFrames = 36;
 	const int kRootSpikeFrames = 24;
 	const int kVineWarningFrames = 36;
@@ -31,7 +31,7 @@ namespace {
 	const int kWindBladeLifeFrames = 120;
 }
 
-Green::Green() {
+Green::Green() : Boss(96.0f) {
 	timer_.Start(kHoverFrames);
 }
 
@@ -124,6 +124,8 @@ void Green::Update(Vector2 playerPosition) {
 	const bool isHovering = state_ == State::Hover;
 	Boss::Update(isHovering, isHovering);
 	UpdateWindBladeTrail();
+
+	UpdateAnimation();
 }
 
 void Green::Draw(const Camera& camera) {
@@ -429,7 +431,8 @@ bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
 	case State::Tornado:
 		return collision::IntersectsBoxEllipse(
 			playerPosition, playerHalfSize,
-			GetWindPosition(kTornadoSpeed, windAngle_), { 32.0f,18.0f }
+			GetWindPosition(kTornadoSpeed, windAngle_),
+			{ 64.0f, 36.0f }
 		);
 
 	case State::Dash:
@@ -525,17 +528,22 @@ void Green::DrawPlants(const Camera& camera) const {
 	}
 }
 
-void Green::DrawTornado(const Camera& camera)const {
+void Green::DrawTornado(const Camera& camera) const
+{
 	const int elapsed = timer_.GetElapsed();
 
 	const Vector2 screen = camera.WorldToScreen(
 		GetWindPosition(kTornadoSpeed, windAngle_)
 	);
+
 	GameSprites::tornado.Draw(
-		{ screen.x, screen.y - 18.0f }, { 84.0f, 72.0f },
-		0.0f, timer_.GetElapsed() / 8
+		{ screen.x, screen.y - 36.0f },
+		{ 168.0f, 144.0f },
+		0.0f,
+		elapsed / 8
 	);
 }
+
 void Green::DrawRoot(const Camera& camera) const {
 	const Vector2 screen = camera.WorldToScreen(rootPosition_);
 	const int x = static_cast<int>(screen.x);
@@ -655,4 +663,27 @@ bool Green::IsPlantActive() const
 bool Green::IsStunned() const
 {
 	return state_ == State::Stunned;
+}
+
+void Green::DrawBody(Vector2 screen, int drawRadius) const
+{
+	const float diameter = drawRadius * 2.0f;
+
+	GameSprites::greenBoss[animationFrame_].Draw(
+		screen,
+		{ diameter, diameter }
+	);
+}
+
+void Green::UpdateAnimation()
+{
+	animationTimer_++;
+
+	if (animationTimer_ >= kAnimationInterval)
+	{
+		animationTimer_ = 0;
+
+		animationFrame_ =
+			(animationFrame_ + 1) % kAnimationFrameCount;
+	}
 }

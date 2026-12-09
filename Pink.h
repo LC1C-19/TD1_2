@@ -3,6 +3,7 @@
 #include "GameTimer.h"
 
 class Camera;
+class Player;
 
 class Pink : public Boss
 {
@@ -38,6 +39,7 @@ public:
 	Vector2 playerHalfSize
 	) const;
 
+	void ResolveBarrierCollision(Player& player) const;
 
 
 
@@ -137,8 +139,16 @@ private:
 	MagmaData magma_[kMaxMagma];
 
 	// 打撃攻撃
-	static constexpr float kStrikeRadius = 150.0f;
+	static constexpr float kStrikeRadius = 240.0f;
 	static constexpr int kStrikeWarningTime = 30;
 	static constexpr int kStrikeActiveTime = 10;
 	static constexpr int kStrikeTotalTime = 60;
+
+	// アニメーション
+	static const int kAnimationFrameCount = 6;
+	static const int kAnimationInterval = 8;
+
+	int animationTimer_ = 0;
+
+	void UpdateAnimation();
 };

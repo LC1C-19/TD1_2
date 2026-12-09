@@ -30,6 +30,10 @@ public:
 	// ブレイク状態か
 	bool IsStunned() const;
 
+protected:
+	void DrawBody(Vector2 screen, int drawRadius) const override;
+
+
 private:
 	enum class State
 	{
@@ -104,4 +108,13 @@ private:
 	bool isPlantActive_ = false;
 
 	void BreakPlants();
+
+	// アニメーション
+	static const int kAnimationFrameCount = 5;
+	static const int kAnimationInterval = 8;
+
+	int animationFrame_ = 0;
+	int animationTimer_ = 0;
+
+	void UpdateAnimation();
 };

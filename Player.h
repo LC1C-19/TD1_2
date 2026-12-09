@@ -53,6 +53,11 @@ public:
 	int GetHp() const;
 	void TakeDamage(int damage);
 
+	void ResolveCircleCollision(
+	Vector2 center,
+	float radius
+	);
+
 private:
 
 	enum State
@@ -65,7 +70,8 @@ private:
 	State state_ = NORMAL;
 
 	Vector2 position_ = {};
-	const Vector2 size_ = { 48.0f, 48.0f };
+	const Vector2 size_ = { 96.0f, 96.0f };
+	const float drawScale_ = 1.0f;
 	Vector2 direction_ = { 0.0f, 1.0f };
 
 	GameTimer attackTimer_;
@@ -93,6 +99,20 @@ private:
 	const float bulletSpeed_ = 12.0f;
 
 	void UpdateInvincible();
+
+	// 歩行アニメーション
+	static const int kWalkFrameCount = 4;
+	static const int kWalkFrameInterval = 8;
+
+	int walkFrame_ = 0;
+	int walkTimer_ = 0;
+	bool isMoving_ = false;
+
+	// アニメーション更新
+	void UpdateAnimation();
+
+	// プレイヤー本体描画
+	void DrawPlayer(Vector2 screenPosition) const;
 
 
 };

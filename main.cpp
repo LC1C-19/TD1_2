@@ -356,27 +356,43 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					// プレイヤー更新
 					player.Update(input, map);
 
+					// ボスの更新
+					pink.Update(player.GetPosition());
+
+					// ボス本体との衝突
+					player.ResolveCircleCollision(
+						pink.GetPosition(),
+						pink.GetRadius()
+					);
+
+					// バリアオブジェクトとの衝突
+					pink.ResolveBarrierCollision(player);
+
 					// 移動範囲の制限
 					player.ClampToArea(
 						static_cast<float>(Map::GetBossWidth()),
 						static_cast<float>(Map::GetBossHeight())
 					);
 
-					// プレイヤーの情報を取得
+					// 攻撃位置も更新する
+					if (player.IsAttackActive())
+					{
+						player.UpdateAttackPosition();
+					}
+
+					// 押し戻し後の座標を取得
 					const Vector2 playerPosition = player.GetPosition();
+
+					//==============================
+					// ボスからプレイヤーへの攻撃判定
+					//==============================
+
 					const Vector2 playerSize = player.GetSize();
 
 					const Vector2 playerHalfSize = {
 						playerSize.x / 2.0f,
 						playerSize.y / 2.0f
 					};
-
-					// ボス更新
-					pink.Update(playerPosition);
-
-					//==============================
-					// ボスからプレイヤーへの攻撃判定
-					//==============================
 
 					// 共通弾
 					if (pink.CheckBulletHit(
@@ -577,9 +593,18 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					};
 
 					// ボス更新
-					green.Update(playerPosition);
+					green.Update(player.GetPosition());
 
+					player.ResolveCircleCollision(
+						green.GetPosition(),
+						green.GetRadius()
+					);
+					// 攻撃前のブレイク状態を保存
+					const bool wasStunned = green.IsStunned();
+
+					//==============================
 					// プレイヤーのA攻撃
+					//==============================
 					if (player.IsAttackActive() &&
 						!player.HasAttackHit())
 					{
@@ -689,6 +714,13 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 					// 青ボスの更新
 					blue_boss.Update(player.GetPosition());
 
+					if (!blue_boss.IsPlayerCaptured())
+					{
+						player.ResolveCircleCollision(
+							blue_boss.GetPosition(),
+							blue_boss.GetRadius()
+						);
+					}
 					// 拘束中は水の檻の中心に固定
 					if (blue_boss.IsPlayerCaptured())
 					{
