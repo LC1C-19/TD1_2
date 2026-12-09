@@ -312,7 +312,9 @@ QTECommand QTESystem::GetStickInput(
 }
 
 // QTE更新
-void QTESystem::Update(const InputManager& input)
+void QTESystem::Update(
+	const InputManager& input,
+	SoundManager& sound)
 {
 	useKeyboardIcons_ = !input.IsControllerConnected();
 
@@ -327,6 +329,10 @@ void QTESystem::Update(const InputManager& input)
 	if (timer_.IsFinished())
 	{
 		state_ = QTE_FAILED;
+
+		// QTE失敗音
+		sound.PlaySE(SE_QTE_FAILED);
+
 		return;
 	}
 
@@ -341,15 +347,20 @@ void QTESystem::Update(const InputManager& input)
 		command = GetStickInput(input);
 	}
 
+	// コマンド入力猶予時間
 	if (currentCommand_ > 0)
 	{
 		commandTimer_++;
+
 		if (mode_ == QTE_BEGINNER)
 		{
 			if (commandTimer_ > kCommandBeginnerTimeLimit)
 			{
 				commandTimer_ = 0;
 				currentCommand_ = 0;
+
+				// 入力猶予時間切れ
+				sound.PlaySE(SE_QTE_WRONG);
 			}
 		}
 		else
@@ -358,11 +369,14 @@ void QTESystem::Update(const InputManager& input)
 			{
 				commandTimer_ = 0;
 				currentCommand_ = 0;
+
+				// 入力猶予時間切れ
+				sound.PlaySE(SE_QTE_WRONG);
 			}
 		}
-
 	}
 
+	// 入力がなければ終了
 	if (command == CMD_NONE)
 	{
 		return;
@@ -371,27 +385,36 @@ void QTESystem::Update(const InputManager& input)
 	QTECommand correct =
 		commands_[currentSet_][currentCommand_];
 
+	// 正しいコマンド
 	if (command == correct)
 	{
 		currentCommand_++;
 		commandTimer_ = 0;
 
+		// セット成功
 		if (currentCommand_ >= commandCounts_[currentSet_])
 		{
-			NextSet();
+			NextSet(sound);
+		}
+		else
+		{
+			// コマンド正解音
+			sound.PlaySE(SE_QTE_CORRECT);
 		}
 	}
 	else
 	{
+		// コマンド不正解音
+		sound.PlaySE(SE_QTE_WRONG);
+
 		currentCommand_ = 0;
 		commandTimer_ = 0;
 	}
-
 }
 
 // 次のセット
 
-void QTESystem::NextSet()
+void QTESystem::NextSet(SoundManager& sound)
 {
 	damage_ += 100;
 
@@ -399,12 +422,20 @@ void QTESystem::NextSet()
 	currentCommand_ = 0;
 	commandTimer_ = 0;
 
+	// 全セット成功
 	if (currentSet_ >= kMaxSets)
 	{
 		damage_ += 200;
 		state_ = QTE_SUCCESS;
+
+		// 全セット成功音
+		sound.PlaySE(SE_QTE_COMPLETE);
+
 		return;
 	}
+
+	// セット成功音
+	sound.PlaySE(SE_QTE_SUCCESS);
 
 	timer_.Start(timeLimit_);
 
@@ -412,7 +443,6 @@ void QTESystem::NextSet()
 	holdingDirection_ = CMD_NONE;
 
 	// confirmedDirection_はリセットしない
-	// 同じ方向を倒しっぱなしで次のセットに進まないようにする
 }
 
 // コマンド名

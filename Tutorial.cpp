@@ -26,74 +26,128 @@ void Tutorial::Initialize(Player& player, QTESystem& qte) {
 	camera_.Initialize(kPracticeWidth, kPracticeHeight);
 }
 
-bool Tutorial::Update(const InputManager& input, const Map& map, Player& player, QTESystem& qte) {
-	const bool confirmPressed =
-		input.IsKeyTrigger(DIK_SPACE) || input.IsButtonTrigger(XINPUT_GAMEPAD_A);
+bool Tutorial::Update(
+    const InputManager& input,
+    const Map& map,
+    Player& player,
+    QTESystem& qte,
+    SoundManager& sound)
+{
+    const bool confirmPressed =
+        input.IsKeyTrigger(DIK_SPACE) ||
+        input.IsButtonTrigger(XINPUT_GAMEPAD_A);
 
-	if (isComplete_) {
-		if (input.IsKeyTrigger(DIK_UP) || input.IsKeyTrigger(DIK_W) ||
-			input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_UP)) {
-			returnToTitleSelected_ = true;
-		} else if (input.IsKeyTrigger(DIK_DOWN) || input.IsKeyTrigger(DIK_S) ||
-			input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_DOWN)) {
-			returnToTitleSelected_ = false;
-		}
+    // チュートリアル終了画面
+    if (isComplete_)
+    {
+        if (input.IsKeyTrigger(DIK_UP) ||
+            input.IsKeyTrigger(DIK_W) ||
+            input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_UP))
+        {
+            if (!returnToTitleSelected_)
+            {
+                returnToTitleSelected_ = true;
+                sound.PlaySE(SE_SELECT);
+            }
+        }
+        else if (input.IsKeyTrigger(DIK_DOWN) ||
+                 input.IsKeyTrigger(DIK_S) ||
+                 input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_DOWN))
+        {
+            if (returnToTitleSelected_)
+            {
+                returnToTitleSelected_ = false;
+                sound.PlaySE(SE_SELECT);
+            }
+        }
 
-		if (!confirmPressed) {
-			return false;
-		}
-		if (returnToTitleSelected_) {
-			return true;
-		}
+        if (!confirmPressed)
+        {
+            return false;
+        }
 
-		Initialize(player, qte);
-		return false;
-	}
+        // 決定音
+        sound.PlaySE(SE_DECISION);
 
-	if (qte.IsPlaying()) {
-		qte.Update(input);
-		return false;
-	}
+        if (returnToTitleSelected_)
+        {
+            return true;
+        }
 
-	if (qte.IsSuccess() || qte.IsFailed()) {
-		if (!confirmPressed) {
-			return false;
-		}
+        Initialize(player, qte);
+        return false;
+    }
 
-		if (qte.GetMode() == QTE_ADVANCED) {
-			isComplete_ = true;
-			return false;
-		}
+    // QTE実行中
+    if (qte.IsPlaying())
+    {
+        qte.Update(input,sound);
+        return false;
+    }
 
-		qte.Start(QTE_ADVANCED);
-		return false;
-	}
+    // QTE結果画面
+    if (qte.IsSuccess() || qte.IsFailed())
+    {
+        if (!confirmPressed)
+        {
+            return false;
+        }
 
-	player.Update(input, map);
-	player.ClampToArea(kPracticeWidth, kPracticeHeight);
+        // 決定音
+        sound.PlaySE(SE_DECISION);
 
-	if (hasHitPracticeDummy_) {
-		// 攻撃判定の表示が終わってから次の練習へ移る。
-		if (!player.IsAttackActive()) {
-			qte.Start(QTE_BEGINNER);
-		}
-		return false;
-	}
+        if (qte.GetMode() == QTE_ADVANCED)
+        {
+            isComplete_ = true;
+            return false;
+        }
 
-	if (!player.IsAttackActive() || player.HasAttackHit()) {
-		return false;
-	}
+        qte.Start(QTE_ADVANCED);
+        return false;
+    }
 
-	const Vector2 attackSize = player.GetAttackSize();
-	const Vector2 attackHalfSize = { attackSize.x * 0.5f, attackSize.y * 0.5f };
-	if (collision::IntersectsBoxEllipse(
-		player.GetAttackPosition(), attackHalfSize, kDummyPosition, kDummyHitRadius
-	)) {
-		player.SetAttackHit();
-		hasHitPracticeDummy_ = true;
-	}
+    // プレイヤー更新
+    player.Update(input, map, sound);
+    player.ClampToArea(kPracticeWidth, kPracticeHeight);
 
-	return false;
+    if (hasHitPracticeDummy_)
+    {
+        // 攻撃判定の表示が終わってから次の練習へ移る
+        if (!player.IsAttackActive())
+        {
+            qte.Start(QTE_BEGINNER);
+        }
+
+        return false;
+    }
+
+    if (!player.IsAttackActive() || player.HasAttackHit())
+    {
+        return false;
+    }
+
+    const Vector2 attackSize = player.GetAttackSize();
+
+    const Vector2 attackHalfSize = {
+        attackSize.x * 0.5f,
+        attackSize.y * 0.5f
+    };
+
+    // 練習用の敵との当たり判定
+    if (collision::IntersectsBoxEllipse(
+        player.GetAttackPosition(),
+        attackHalfSize,
+        kDummyPosition,
+        kDummyHitRadius))
+    {
+        player.SetAttackHit();
+        hasHitPracticeDummy_ = true;
+
+        // 攻撃が当たった音
+        sound.PlaySE(SE_BOSS_DAMAGE);
+    }
+
+    return false;
 }
 
 void Tutorial::Draw(const Player& player, const QTESystem& qte) const {

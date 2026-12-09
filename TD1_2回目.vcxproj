@@ -197,6 +197,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="Pink.cpp" />
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="QTESystem.cpp" />
+    <ClCompile Include="SoundManager.cpp" />
     <ClCompile Include="Title.cpp" />
     <ClCompile Include="Tutorial.cpp" />
   </ItemGroup>
@@ -241,6 +242,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="Pink.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="QTESystem.h" />
+    <ClInclude Include="SoundManager.h" />
     <ClInclude Include="Title.h" />
     <ClInclude Include="Tutorial.h" />
     <ClInclude Include="Vector2.h" />
@@ -250,9 +252,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ItemGroup>
       <GameResource Include="$(ProjectDir)Resources\**\*.png" />
     </ItemGroup>
-    <Copy SourceFiles="@(GameResource)"
-          DestinationFiles="@(GameResource->'$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')"
-          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(GameResource)" DestinationFiles="@(GameResource->'$(OutDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

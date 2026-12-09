@@ -1,6 +1,7 @@
 #pragma once
 #include "Boss.h"
 #include "GameTimer.h"
+#include "SoundManager.h"
 
 class Camera;
 class Player;
@@ -12,7 +13,11 @@ public:
 
 	void Update(Vector2 playerPosition);
 	void Draw(const Camera& camera);
-	bool TryBreakBarrierObject(Vector2 attackCenter, Vector2 attackHalfSize);
+	bool TryBreakBarrierObject(
+		Vector2 attackCenter,
+		Vector2 attackHalfSize,
+		SoundManager& sound
+	);
 	bool IsBarrierActive() const;
 	bool IsBeamHit(
 		Vector2 playerPosition,

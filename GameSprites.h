@@ -130,7 +130,7 @@ namespace GameSprites {
 			&mandragora, &mandragoraRight, &mandragoraBehind,
 			&windBullet, &windBlade, &tornado, &enemyBullet, &playerBullet,
 			&practiceDummy, &tutorialCompletion, &qtePanel, &commandArrow, &buttonA, &buttonB, &buttonX, &buttonY,
-			&keyI, &keyJ, &keyK, &keyL, &pinkBoss,
+			&keyI, &keyJ, &keyK, &keyL,
 			&playMap, &pinkEntrance, &pinkEntranceCleared, &blueEntrance, &blueEntranceCleared,
 			&greenEntrance, &greenEntranceCleared, &gameOverRetry, &gameOverTitle
 		};

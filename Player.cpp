@@ -37,6 +37,7 @@ void Player::Initialize()
 void Player::Update(
 	const InputManager& input,
 	const Map& map,
+	SoundManager& sound,
 	bool canMove
 )
 {
@@ -94,13 +95,13 @@ void Player::Update(
 	}
 	case Player::ATTACK_A:
 	{
-		UpdateAttackA();
+		UpdateAttackA(sound);
 		break;
 	}
 
 	case Player::ATTACK_B:
 	{
-		UpdateAttackB();
+		UpdateAttackB(sound);
 		break;
 	}
 	}
@@ -231,11 +232,17 @@ void Player::Draw(const Camera& camera) const
 	DrawBullets(camera);
 }
 
-void Player::UpdateAttackA()
+void Player::UpdateAttackA(SoundManager& sound)
 {
 	attackTimer_.Update();
 
 	int elapsed = attackTimer_.GetElapsed();
+
+	// 攻撃判定が発生した瞬間
+	if (elapsed == 3)
+	{
+		sound.PlaySE(SE_ATTACK_A);
+	}
 
 	if (elapsed >= 3 && elapsed < 8)
 	{
@@ -254,7 +261,8 @@ void Player::UpdateAttackA()
 	}
 }
 
-void Player::UpdateAttackB()
+
+void Player::UpdateAttackB(SoundManager& sound)
 {
 	attackTimer_.Update();
 
@@ -262,7 +270,7 @@ void Player::UpdateAttackB()
 
 	if (elapsed == 10)
 	{
-		SpawnBullet();
+		SpawnBullet(sound);
 	}
 
 	if (attackTimer_.IsFinished())
@@ -286,24 +294,35 @@ void Player::UpdateAttackPosition()
 
 }
 
-void Player::SpawnBullet()
+void Player::SpawnBullet(SoundManager& sound)
 {
-	for (int i = 0;i < kMaxBullets;i++)
+	for (int i = 0; i < kMaxBullets; i++)
 	{
 		if (!bullets_[i].isActive)
 		{
 			bullets_[i].radius = 24.0f;
-			float distance = size_.x / 2.0f + bullets_[i].radius;
 
-			bullets_[i].position.x = position_.x + direction_.x * distance;
-			bullets_[i].position.y = position_.y + direction_.y * distance;
+			float distance =
+				size_.x / 2.0f + bullets_[i].radius;
 
-			bullets_[i].velocity.x = direction_.x * bulletSpeed_;
-			bullets_[i].velocity.y = direction_.y * bulletSpeed_;
+			bullets_[i].position.x =
+				position_.x + direction_.x * distance;
+
+			bullets_[i].position.y =
+				position_.y + direction_.y * distance;
+
+			bullets_[i].velocity.x =
+				direction_.x * bulletSpeed_;
+
+			bullets_[i].velocity.y =
+				direction_.y * bulletSpeed_;
 
 			bullets_[i].lifeTime = 60;
 			bullets_[i].isActive = true;
 			bullets_[i].damage = attackDamage_;
+
+			// 発射音の再生
+			sound.PlaySE(SE_ATTACK_B);
 
 			break;
 		}
@@ -434,27 +453,28 @@ int Player::GetHp()const
 	return hp_;
 }
 
-void Player::TakeDamage(int damage)
+void Player::TakeDamage(int damage, SoundManager& sound)
 {
+	// 無敵時間中は処理しない
 	if (isInvincible_)
 	{
 		return;
 	}
-	else
+
+	// HPを減らす
+	hp_ -= damage;
+
+	if (hp_ <= 0)
 	{
-		// HPから受けたダメージを引く
-		hp_ -= damage;
-		// HPが0未満になったら0にする
-		if (hp_ <= 0)
-		{
-			hp_ = 0;
-		}
-
-		//無敵
-		isInvincible_ = true;
-		invincibleTimer_.Start(60);
-
+		hp_ = 0;
 	}
+
+	// 被弾音の再生
+	sound.PlaySE(SE_PLAYER_DAMAGE);
+
+	// 無敵時間の開始
+	isInvincible_ = true;
+	invincibleTimer_.Start(60);
 }
 
 void Player::UpdateInvincible()

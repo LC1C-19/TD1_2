@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Camera.h"
+#include "SoundManager.h"
 
 class InputManager;
 class Map;
@@ -10,7 +11,13 @@ class QTESystem;
 class Tutorial {
 public:
 	void Initialize(Player& player, QTESystem& qte);
-	bool Update(const InputManager& input, const Map& map, Player& player, QTESystem& qte);
+	bool Update(
+	const InputManager& input,
+	const Map& map,
+	Player& player,
+	QTESystem& qte,
+	SoundManager& sound
+	);
 	void Draw(const Player& player, const QTESystem& qte) const;
 
 private:

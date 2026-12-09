@@ -593,7 +593,7 @@ void Green::DrawTornado(const Camera& camera)const {
 		{ screen.x, screen.y - 36.0f },
 		{ 168.0f, 144.0f },
 		0.0f,
-		elapsed / 8
+		timer_.GetElapsed() / 8
 	);
 }
 
@@ -639,7 +639,8 @@ void Green::DrawVine(const Camera& camera)const {
 
 bool Green::TryBreakPlant(
 	Vector2 attackCenter,
-	Vector2 attackHalfSize)
+	Vector2 attackHalfSize,
+	SoundManager& sound)
 {
 	// 植物ギミックが発生していない場合
 	if (!isPlantActive_)
@@ -664,6 +665,17 @@ bool Green::TryBreakPlant(
 		{
 			plantHp_[i]--;
 
+			// 植物の破壊音
+			if (plantHp_[i] <= 0)
+			{
+				sound.PlaySE(SE_OBJECT_BREAK);
+			}
+			// 植物への命中音
+			else
+			{
+				sound.PlaySE(SE_BOSS_DAMAGE);
+			}
+
 			// 全ての植物が破壊されたか確認
 			bool isAllBroken = true;
 
@@ -687,6 +699,7 @@ bool Green::TryBreakPlant(
 
 	return false;
 }
+
 
 void Green::BreakPlants()
 {
@@ -739,4 +752,9 @@ void Green::UpdateAnimation()
 		animationFrame_ =
 			(animationFrame_ + 1) % kAnimationFrameCount;
 	}
+}
+
+bool Green::IsDashing() const
+{
+	return state_ == State::Dash;
 }

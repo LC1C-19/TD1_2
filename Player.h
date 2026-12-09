@@ -4,6 +4,7 @@
 #include "InputManager.h"
 #include "Map.h"
 #include "GameTimer.h"
+#include "SoundManager.h"
 
 struct Bullet
 {
@@ -21,17 +22,25 @@ class Player
 {
 public:
 	void Initialize();
-	void Update(const InputManager& input, const Map& map, bool canMove = true);
+	void Update(
+		const InputManager& input,
+		const Map& map,
+		SoundManager& sound,
+		bool canMove = true
+	);
+
+	void UpdateAttackA(SoundManager& sound);
+	void UpdateAttackB(SoundManager& sound);
+	void SpawnBullet(SoundManager& sound);
+	void TakeDamage(int damage, SoundManager& sound);
+
 	void UpdateMove(const InputManager& input, const Map& map);
 	void ClampToArea(float areaWidth, float areaHeight);
 	Vector2 GetPosition() const;
 	void SetPosition(Vector2 position);
 	void Draw(const Camera& camera) const;
 	void Debug();
-	void UpdateAttackA();
-	void UpdateAttackB();
 	void UpdateAttackPosition();
-	void SpawnBullet();
 	void UpdateBullets();
 	void DrawBullets(const Camera& camera)const;
 
@@ -51,12 +60,13 @@ public:
 	// 被弾関連
 	Vector2 GetSize() const;
 	int GetHp() const;
-	void TakeDamage(int damage);
 
 	void ResolveCircleCollision(
 	Vector2 center,
 	float radius
 	);
+
+
 
 private:
 
