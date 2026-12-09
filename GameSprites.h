@@ -39,7 +39,6 @@ namespace GameSprites {
 	};
 
 	inline Sprite rock{ "./Resources/Images/rock.png", 32, 32 };
-	inline Sprite pinkBoss{ "./Resources/Images/pinkBoss.png", 64, 64, 6 };
 	inline Sprite playMap{ "./Resources/Images/PlayMap.png", 1280, 720 };
 	inline Sprite pinkEntrance{ "./Resources/Images/pinkEntrance.png", 128, 128 };
 	inline Sprite pinkEntranceCleared{ "./Resources/Images/pinkclearAfter.png", 128, 128 };
@@ -49,6 +48,7 @@ namespace GameSprites {
 	inline Sprite greenEntranceCleared{ "./Resources/Images/GreenClearAfter.png", 128, 128 };
 	inline Sprite gameOverRetry{ "./Resources/Images/GameOver_RETRY.png", 1280, 720 };
 	inline Sprite gameOverTitle{ "./Resources/Images/GameOver_Title.png", 1280, 720 };
+	inline Sprite pinkBoss{ "./Resources/Images/BossReD1.png",64,64,6 };
 	inline Sprite fire{ "./Resources/Images/fire.png", 64, 64, 3 };
 	inline Sprite flyMagma{ "./Resources/Images/flyMagma.png", 32, 32, 2 };
 	inline Sprite landingMagma{ "./Resources/Images/landingMagma.png", 32, 32, 2 };
@@ -70,18 +70,101 @@ namespace GameSprites {
 	inline Sprite keyK{ "./Resources/Images/keyboard_K.png", 32, 32 };
 	inline Sprite keyL{ "./Resources/Images/keyboard_L.png", 32, 32 };
 
+	// プレイヤー正面
+	inline Sprite playerFront[4] = {
+		{ "./Resources/Images/player_front1.png", 96, 96 },
+		{ "./Resources/Images/player_front2.png", 96, 96 },
+		{ "./Resources/Images/player_front3.png", 96, 96 },
+		{ "./Resources/Images/player_front4.png", 96, 96 }
+	};
+
+	// プレイヤー後ろ
+	inline Sprite playerBack[4] = {
+		{ "./Resources/Images/player_back1.png", 96, 96 },
+		{ "./Resources/Images/player_back2.png", 96, 96 },
+		{ "./Resources/Images/player_back3.png", 96, 96 },
+		{ "./Resources/Images/player_back4.png", 96, 96 }
+	};
+
+	// プレイヤー右向き
+	inline Sprite playerSide[4] = {
+		{ "./Resources/Images/player_side1.png", 96, 96 },
+		{ "./Resources/Images/player_side2.png", 96, 96 },
+		{ "./Resources/Images/player_side3.png", 96, 96 },
+		{ "./Resources/Images/player_side4.png", 96, 96 }
+	};
+
+	// ピンクボスのアニメーション
+	inline Sprite pinkBoss[6] = {
+		{ "./Resources/Images/BossReD1.png", 256, 256 },
+		{ "./Resources/Images/BossReD2.png", 256, 256 },
+		{ "./Resources/Images/BossReD3.png", 256, 256 },
+		{ "./Resources/Images/BossReD4.png", 256, 256 },
+		{ "./Resources/Images/BossReD5.png", 256, 256 },
+		{ "./Resources/Images/BossReD6.png", 256, 256 }
+	};
+
+	// 緑ボスのアニメーション
+	inline Sprite greenBoss[5] = {
+		{ "./Resources/Images/bossGreen1.png", 192, 192 },
+		{ "./Resources/Images/bossGreen2.png", 192, 192 },
+		{ "./Resources/Images/bossGreen3.png", 192, 192 },
+		{ "./Resources/Images/bossGreen4.png", 192, 192 },
+		{ "./Resources/Images/bossGreen5.png", 192, 192 }
+	};
+
+
+	inline Sprite blueBoss[4] = {
+		{ "./Resources/Images/bossBlue1.png", 192,192 },
+		{ "./Resources/Images/bossBlue2.png", 192,192 },
+		{ "./Resources/Images/bossBlue3.png", 192,192 },
+		{ "./Resources/Images/bossBlue4.png", 192,192 }
+	};
+
 	inline void Load() {
 		Sprite* sprites[] = {
 			&rock, &fire, &flyMagma, &landingMagma, &barrierObject,
 			&windBullet, &windBlade, &tornado, &enemyBullet, &playerBullet,
 			&practiceDummy, &qtePanel, &commandArrow, &buttonA, &buttonB, &buttonX, &buttonY,
-			&keyI, &keyJ, &keyK, &keyL, &pinkBoss,
-			&playMap, &pinkEntrance, &pinkEntranceCleared, &blueEntrance, &blueEntranceCleared,
-			&greenEntrance, &greenEntranceCleared, &gameOverRetry, &gameOverTitle
+			&keyI, &keyJ, &keyK, &keyL,& playMap,& pinkEntrance,& pinkEntranceCleared,& blueEntrance,& blueEntranceCleared,
+			& greenEntrance,& greenEntranceCleared,& gameOverRetry,& gameOverTitle
 		};
 
 		for (Sprite* sprite : sprites) {
 			sprite->texture = Novice::LoadTexture(sprite->path);
+		}
+
+		/// プレイヤーの画像読み込み
+		for (int i = 0; i < 4; i++)
+		{
+			playerFront[i].texture =
+				Novice::LoadTexture(playerFront[i].path);
+
+			playerBack[i].texture =
+				Novice::LoadTexture(playerBack[i].path);
+
+			playerSide[i].texture =
+				Novice::LoadTexture(playerSide[i].path);
+		}
+
+		// ピンクボスの画像読み込み
+		for (int i = 0; i < 6; i++)
+		{
+			pinkBoss[i].texture =
+				Novice::LoadTexture(pinkBoss[i].path);
+		}
+		// あおボスの画像読み込み
+		for (int i = 0; i < 4; i++)
+		{
+			blueBoss[i].texture =
+				Novice::LoadTexture(blueBoss[i].path);
+		}
+
+		// 緑ボスの画像読み込み
+		for (int i = 0; i < 5; i++)
+		{
+			greenBoss[i].texture =
+				Novice::LoadTexture(greenBoss[i].path);
 		}
 	}
 }

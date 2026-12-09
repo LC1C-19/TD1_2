@@ -22,12 +22,12 @@ namespace {
 	const int kScreenHeight = 720;
 }
 
-Boss::Boss() {
+Boss::Boss(float radius) {
 	position_ = {
-		kBossMapWidth * kTileSize / 2.0f ,
+		kBossMapWidth * kTileSize / 2.0f,
 		kBossMapHeight * kTileSize / 2.0f
 	};
-	radius_ = 30.0f;
+	radius_ = radius;
 
 	moveTarget_ = GetPosition();
 	moveSpeed_ = 1.5f;
@@ -110,10 +110,19 @@ bool Boss::IsRadialBulletHit(Vector2 playerPosition, Vector2 playerHalfSize) con
 	return false;
 }
 
-void Boss::Warp() {
-	//画面端に寄りすぎない範囲へランダムワープ
-	position_.x = static_cast<float>(100 + rand() % 1080);
-	position_.y = static_cast<float>(80 + rand() % 300);
+void Boss::Warp()
+{
+	const int margin = static_cast<int>(radius_) + 32;
+	const int mapWidth = kBossMapWidth * kTileSize;
+	const int mapHeight = kBossMapHeight * kTileSize;
+
+	position_.x = static_cast<float>(
+		margin + rand() % (mapWidth - margin * 2)
+	);
+
+	position_.y = static_cast<float>(
+		margin + rand() % (mapHeight - margin * 2)
+	);
 
 	SelectMoveTarget();
 }
@@ -300,7 +309,7 @@ bool Boss::CheckBulletHit(
 }
 void Boss::SelectMoveTarget()
 {
-	const int margin = 100;
+	const int margin = static_cast<int>(radius_) + 32;
 	const int mapWidth = kBossMapWidth * kTileSize;
 	const int mapHeight = kBossMapHeight * kTileSize;
 
@@ -485,4 +494,9 @@ void Boss::Heal(int amount)
 	{
 		hp_ = maxHp_;
 	}
+}
+
+float Boss::GetRadius() const
+{
+	return radius_;
 }

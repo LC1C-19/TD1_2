@@ -17,7 +17,7 @@ public:
 		bool isActive;
 	};
 
-	Boss();
+	Boss(float radius = 80.0f);
 	void Update(bool canUseCommonAttack=true, bool canWalk=true);
 	void Draw(const Camera& camera);
 	bool IsRadialBulletHit(Vector2 playerPosition, Vector2 playerHalfSize) const;
@@ -41,10 +41,11 @@ public:
 		Vector2 bulletPosition,
 		float bulletRadius
 	) const;
+	Vector2 GetPosition() const;
+	float GetRadius() const;
 
 protected:
 	void ClearBullets();
-	Vector2 GetPosition() const;
 	void Heal(int amount);
 	static float TurnToward(
 		float currentAngle,

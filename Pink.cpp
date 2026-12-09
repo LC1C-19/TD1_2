@@ -4,19 +4,18 @@
 #include "GameTimer.h"
 #include "Collision.h"
 #include "GameSprites.h"
+#include "Player.h"
 
 #include <Novice.h>
 #include <cstdlib>
 #include <cmath>
 
-Pink::Pink() {
+Pink::Pink() : Boss(128.0f) {
 	state_.current = State::Hover;
 	state_.timer = 0;
 }
 
 void Pink::Update(Vector2 playerPosition) {
-	animationFrame_ = (animationFrame_ + 1) %
-		(GameSprites::pinkBoss.frameCount * kFramesPerPose);
 
 	UpdateMagma();
 
@@ -30,6 +29,9 @@ void Pink::Update(Vector2 playerPosition) {
 	const bool isHovering = state_.current == State::Hover;
 	const bool canWalk = isHovering || state_.current == State::Magma;
 	Boss::Update(isHovering, canWalk);
+
+	UpdateAnimation();
+
 }
 
 void Pink::Draw(const Camera& camera) {
@@ -39,12 +41,13 @@ void Pink::Draw(const Camera& camera) {
 	DrawMagma(camera);
 }
 
-void Pink::DrawBody(Vector2 screen, int drawRadius)const {
+void Pink::DrawBody(Vector2 screen, int drawRadius) const
+{
 	const float diameter = drawRadius * 2.0f;
-	const int frame = animationFrame_ / kFramesPerPose;
 
-	GameSprites::pinkBoss.Draw(
-		screen, { diameter,diameter }, 0.0f, frame
+	GameSprites::pinkBoss[animationFrame_].Draw(
+		screen,
+		{ diameter, diameter }
 	);
 }
 
@@ -540,7 +543,7 @@ int Pink::GetBarrierBaseRadius() const {
 		pulse = 30 - pulse;
 	}
 
-	return 55 + pulse / 3;
+	return static_cast<int>(GetRadius()) + 10 + pulse / 3;
 }
 
 void Pink::ActivateBarrier() {
@@ -790,4 +793,44 @@ bool Pink::IsStrikeHit(
 		GetPosition(),
 		{ kStrikeRadius, kStrikeRadius }
 	);
+}
+
+void Pink::ResolveBarrierCollision(Player& player) const
+{
+	// バリアが発生していなければ終了
+	if (!barrier_.isActive)
+	{
+		return;
+	}
+
+	for (int i = 0; i < kBarrierObjectCount; i++)
+	{
+		// 破壊済みのオブジェクトは無視
+		if (!barrier_.objectAlive[i])
+		{
+			continue;
+		}
+
+		// オブジェクトの位置を取得
+		Vector2 position = GetBarrierObjectPosition(i);
+
+		// プレイヤーとの衝突判定
+		player.ResolveCircleCollision(
+			position,
+			kBarrierObjectRadius
+		);
+	}
+}
+
+void Pink::UpdateAnimation()
+{
+	animationTimer_++;
+
+	if (animationTimer_ >= kAnimationInterval)
+	{
+		animationTimer_ = 0;
+
+		animationFrame_ =
+			(animationFrame_ + 1) % kAnimationFrameCount;
+	}
 }

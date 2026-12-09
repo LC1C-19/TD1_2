@@ -47,7 +47,21 @@ public:
         Vector2 playerHalfSize
     ) const;
 
+protected:
+    // ボス本体の描画
+    void DrawBody(Vector2 screen, int drawRadius) const override;
+
 private:
+
+    // アニメーション
+    static const int kAnimationFrameCount = 4;
+    static const int kAnimationInterval = 8;
+
+    int animationFrame_ = 0;
+    int animationTimer_ = 0;
+
+    void UpdateAnimation();
+
     static const int kMaxCageBullets = 100;
     struct CageBullet
     {

@@ -23,6 +23,10 @@ void Player::Initialize()
 	attackPosition = { 0.0f,0.0f };
 	isInvincible_ = false;
 	invincibleTimer_.Reset();
+	// 歩行アニメーションの初期化
+	walkFrame_ = 0;
+	walkTimer_ = 0;
+	isMoving_ = false;
 
 	for (int i = 0; i < kMaxBullets; i++)
 	{
@@ -36,6 +40,8 @@ void Player::Update(
 	bool canMove
 )
 {
+	isMoving_ = false;
+
 	switch (state_)
 	{
 	case Player::NORMAL:
@@ -68,7 +74,7 @@ void Player::Update(
 			attackTimer_.Start(15);
 
 			attackDamage_ = 30;
-			attackSize = { 60.0f,60.0f };
+			attackSize = { 120.0f,120.0f };
 			isAttackActive = false;
 			hasAttackHit_ = false;
 		}
@@ -101,6 +107,7 @@ void Player::Update(
 
 	UpdateBullets();
 	UpdateInvincible();
+	UpdateAnimation();
 
 }
 
@@ -108,6 +115,8 @@ void Player::Update(
 
 void Player::UpdateMove(const InputManager& input, const Map& map)
 {
+	Vector2 previousPosition = position_;
+
 	// 移動方向
 	Vector2 move = input.GetMoveDirection();
 
@@ -168,6 +177,12 @@ void Player::UpdateMove(const InputManager& input, const Map& map)
 		direction_.x = move.x / moveLength;
 		direction_.y = move.y / moveLength;
 	}
+
+	// 実際に移動したか判定
+	isMoving_ =
+		position_.x != previousPosition.x ||
+		position_.y != previousPosition.y;
+
 }
 
 void Player::ClampToArea(float areaWidth, float areaHeight)
@@ -200,54 +215,20 @@ void Player::Draw(const Camera& camera) const
 	// ワールド座標からスクリーン座標へ
 	Vector2 screenPosition = camera.WorldToScreen(position_);
 
-	float drawX = screenPosition.x - size_.x / 2.0f;
-	float drawY = screenPosition.y - size_.y / 2.0f;
-
 	// プレイヤー描画
-	if (invincibleTimer_.GetElapsed() % 10 < 5)
+	if (!isInvincible_ ||
+		invincibleTimer_.GetElapsed() % 10 < 5)
 	{
-		Novice::DrawBox(
-		static_cast<int>(drawX),
-		static_cast<int>(drawY),
-		static_cast<int>(size_.x),
-		static_cast<int>(size_.y),
-		0.0f, BLUE, kFillModeSolid
-		);
-
-		// 向き表示
-		Novice::DrawLine(
-			static_cast<int>(screenPosition.x),
-			static_cast<int>(screenPosition.y),
-			static_cast<int>(screenPosition.x + direction_.x * 40.0f),
-			static_cast<int>(screenPosition.y + direction_.y * 40.0f),
-			WHITE
-		);
+		DrawPlayer(screenPosition);
 	}
 
-
+	// ここから下は今までの処理
 	if (isAttackActive)
 	{
-		Vector2 screenAttackPosition =
-			camera.WorldToScreen(attackPosition);
-
-		// 攻撃判定の左上の座標を計算
-
-		float attackDrawX = screenAttackPosition.x - attackSize.x / 2.0f;
-		float attackDrawY = screenAttackPosition.y - attackSize.y / 2.0f;
-
-		// DrawBoxで攻撃判定を描画
-		Novice::DrawBox(
-			static_cast<int>(attackDrawX),
-			static_cast<int>(attackDrawY),
-			static_cast<int>(attackSize.x),
-			static_cast<int>(attackSize.y),
-			0.0f, RED, kFillModeWireFrame
-		);
-
+		// 既存の攻撃判定描画
 	}
 
 	DrawBullets(camera);
-
 }
 
 void Player::UpdateAttackA()
@@ -311,7 +292,7 @@ void Player::SpawnBullet()
 	{
 		if (!bullets_[i].isActive)
 		{
-			bullets_[i].radius = 10.0f;
+			bullets_[i].radius = 24.0f;
 			float distance = size_.x / 2.0f + bullets_[i].radius;
 
 			bullets_[i].position.x = position_.x + direction_.x * distance;
@@ -484,6 +465,157 @@ void Player::UpdateInvincible()
 		if (invincibleTimer_.IsFinished())
 		{
 			isInvincible_ = false;
+		}
+	}
+}
+
+void Player::UpdateAnimation()
+{
+	if (isMoving_)
+	{
+		walkTimer_++;
+
+		if (walkTimer_ >= kWalkFrameInterval)
+		{
+			walkTimer_ = 0;
+
+			walkFrame_++;
+			walkFrame_ %= kWalkFrameCount;
+		}
+	}
+	else
+	{
+		walkTimer_ = 0;
+		walkFrame_ = 0;
+	}
+}
+
+void Player::DrawPlayer(Vector2 screenPosition) const
+{
+	// 描画サイズ
+	Vector2 drawSize = size_;
+
+	// 横方向の入力が大きい場合
+	if (fabsf(direction_.x) > fabsf(direction_.y))
+	{
+		// 左向きの場合は左右反転
+		if (direction_.x < 0.0f)
+		{
+			drawSize.x *= -1.0f;
+		}
+
+		GameSprites::playerSide[walkFrame_].Draw(
+			screenPosition,
+			drawSize
+		);
+	}
+	// 後ろ向き
+	else if (direction_.y < 0.0f)
+	{
+		GameSprites::playerBack[walkFrame_].Draw(
+			screenPosition,
+			drawSize
+		);
+	}
+	// 正面向き
+	else
+	{
+		GameSprites::playerFront[walkFrame_].Draw(
+			screenPosition,
+			drawSize
+		);
+	}
+}
+
+void Player::ResolveCircleCollision(
+	Vector2 center,
+	float radius)
+{
+	// プレイヤーの半分のサイズ
+	float halfWidth = size_.x / 2.0f;
+	float halfHeight = size_.y / 2.0f;
+
+	// プレイヤーの矩形範囲
+	float left = position_.x - halfWidth;
+	float right = position_.x + halfWidth;
+	float top = position_.y - halfHeight;
+	float bottom = position_.y + halfHeight;
+
+	// 円の中心に最も近い座標
+	Vector2 closest = center;
+
+	if (closest.x < left)
+	{
+		closest.x = left;
+	}
+	else if (closest.x > right)
+	{
+		closest.x = right;
+	}
+
+	if (closest.y < top)
+	{
+		closest.y = top;
+	}
+	else if (closest.y > bottom)
+	{
+		closest.y = bottom;
+	}
+
+	// 円の中心から矩形へのベクトル
+	Vector2 difference = {
+		closest.x - center.x,
+		closest.y - center.y
+	};
+
+	float distanceSquared =
+		difference.x * difference.x +
+		difference.y * difference.y;
+
+	// 重なっていなければ終了
+	if (distanceSquared >= radius * radius)
+	{
+		return;
+	}
+
+	float distance = sqrtf(distanceSquared);
+
+	if (distance > 0.001f)
+	{
+		// 重なっている距離
+		float overlap = radius - distance;
+
+		// プレイヤーを押し戻す
+		position_.x += difference.x / distance * overlap;
+		position_.y += difference.y / distance * overlap;
+	}
+	else
+	{
+		// 円の中心が矩形の内部にある場合
+		float pushLeft = right - center.x + radius;
+		float pushRight = center.x - left + radius;
+		float pushUp = bottom - center.y + radius;
+		float pushDown = center.y - top + radius;
+
+		// 最も移動距離が短い方向に押し戻す
+		if (pushLeft <= pushRight &&
+			pushLeft <= pushUp &&
+			pushLeft <= pushDown)
+		{
+			position_.x -= pushLeft;
+		}
+		else if (pushRight <= pushUp &&
+				 pushRight <= pushDown)
+		{
+			position_.x += pushRight;
+		}
+		else if (pushUp <= pushDown)
+		{
+			position_.y -= pushUp;
+		}
+		else
+		{
+			position_.y += pushDown;
 		}
 	}
 }

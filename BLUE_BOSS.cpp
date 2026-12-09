@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdlib>
 #include "Collision.h"
+#include "GameSprites.h"
 
 namespace
 {
@@ -18,7 +19,7 @@ namespace
 //========================================================
 // ボス初期化関数
 //========================================================
-Blue_Boss::Blue_Boss()
+Blue_Boss::Blue_Boss() :Boss(96.0f)
 {
 	// 大技の初期化
 	attackState = AttackState::WAIT;
@@ -75,6 +76,8 @@ void Blue_Boss::Update(Vector2 playerPosition)
 
 	const bool isWaiting = attackState == AttackState::WAIT;
 	Boss::Update(isWaiting, isWaiting);
+
+	UpdateAnimation();
 }
 
 //========================================================
@@ -1267,4 +1270,26 @@ bool Blue_Boss::IsBubbleExplosionHit(
 	}
 
 	return false;
+}
+
+void Blue_Boss::DrawBody(Vector2 screen, int drawRadius) const
+{
+	const float diameter = drawRadius * 2.0f;
+
+	GameSprites::blueBoss[animationFrame_].Draw(
+		screen,
+		{ diameter, diameter }
+	);
+}
+void Blue_Boss::UpdateAnimation()
+{
+	animationTimer_++;
+
+	if (animationTimer_ >= kAnimationInterval)
+	{
+		animationTimer_ = 0;
+
+		animationFrame_ =
+			(animationFrame_ + 1) % kAnimationFrameCount;
+	}
 }
