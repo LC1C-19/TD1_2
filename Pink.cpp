@@ -569,29 +569,53 @@ Vector2 Pink::GetBarrierObjectPosition(int index)const {
 		index < 2 ? inset : height - inset
 	};
 }
+
 bool Pink::TryBreakBarrierObject(
-	Vector2 attackCenter, Vector2 attackHalfSize
-) {
-	if (!barrier_.isActive) {
+	Vector2 attackCenter,
+	Vector2 attackHalfSize,
+	SoundManager& sound)
+{
+	if (!barrier_.isActive)
+	{
 		return false;
 	}
-	for (int i = 0;i < kBarrierObjectCount;++i) {
-		if (!barrier_.objectAlive[i]) {
+
+	for (int i = 0; i < kBarrierObjectCount; ++i)
+	{
+		// 破壊済みのオブジェクトは無視
+		if (!barrier_.objectAlive[i])
+		{
 			continue;
 		}
+
 		if (collision::IntersectsBoxEllipse(
-			attackCenter, attackHalfSize, GetBarrierObjectPosition(i),
-			{ kBarrierObjectRadius,kBarrierObjectRadius }
-		)) {
+			attackCenter,
+			attackHalfSize,
+			GetBarrierObjectPosition(i),
+			{ kBarrierObjectRadius, kBarrierObjectRadius }))
+		{
+			// オブジェクトを破壊
 			barrier_.objectAlive[i] = false;
-			if (--barrier_.hp == 0) {
+
+			// オブジェクト破壊音
+			sound.PlaySE(SE_OBJECT_BREAK);
+
+			// バリアのHPを減らす
+			if (--barrier_.hp == 0)
+			{
 				ChangeState(State::Stunned);
+
+				// ブレイク音
+				sound.PlaySE(SE_BREAK);
 			}
+
 			return true;
 		}
 	}
+
 	return false;
 }
+
 bool Pink::IsFlameHit(Vector2 playerPosition, Vector2 playerHalfSize) const
 {
 	// 実際に火を吹いている間だけ判定する。

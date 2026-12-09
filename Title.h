@@ -1,6 +1,7 @@
 #pragma once
 #include "InputManager.h"
 #include "QTESystem.h"
+#include "SoundManager.h"
 
 enum Select
 {
@@ -20,7 +21,7 @@ class Title
 {
 public:
 	void Initialize();
-	void Update(const InputManager& input);
+	void Update(const InputManager& input, SoundManager& sound);
 	void Draw()const;
 	void DrawTutorialBackground() const;
 	void LoadResources();
@@ -42,8 +43,8 @@ private:
 	TitleState state_ = MAIN_MENU;
 	QTEMode selectedMode_ = QTE_BEGINNER;
 
-	void UpdateMainMenu(const InputManager& input);
-	void UpdateModeSelect(const InputManager& input);
+	void UpdateMainMenu(const InputManager& input, SoundManager& sound);
+	void UpdateModeSelect(const InputManager& input, SoundManager& sound);
 
 	void DrawMainMenu() const;
 	void DrawModeSelect() const;

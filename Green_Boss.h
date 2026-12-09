@@ -2,6 +2,7 @@
 
 #include "Boss.h"
 #include "GameTimer.h"
+#include "SoundManager.h"
 
 class Camera;
 
@@ -18,10 +19,11 @@ public:
 	bool TryHitBody(Vector2 attackCenter, Vector2 attackHalfSize, int damage);
 	bool FinishDashGimmick(bool hit);
 
-	// 植物への攻撃判定
+// 植物への攻撃判定
 	bool TryBreakPlant(
 		Vector2 attackCenter,
-		Vector2 attackHalfSize
+		Vector2 attackHalfSize,
+		SoundManager& sound
 	);
 
 	// 植物ギミックが発生しているか
@@ -29,6 +31,8 @@ public:
 
 	// ブレイク状態か
 	bool IsStunned() const;
+
+	bool IsDashing() const;
 
 protected:
 	void DrawBody(Vector2 screen, int drawRadius) const override;

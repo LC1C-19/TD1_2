@@ -19,12 +19,16 @@ void Title::Initialize()
 	isExit_ = false;
 }
 
-void Title::UpdateMainMenu(const InputManager& input)
+void Title::UpdateMainMenu(
+	const InputManager& input,
+	SoundManager& sound)
 {
 	// 上入力
 	if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_UP) ||
 		input.IsKeyTrigger(DIK_W))
 	{
+		sound.PlaySE(SE_SELECT);
+
 		switch (selectMenu_)
 		{
 		case SELECT_START:
@@ -42,9 +46,11 @@ void Title::UpdateMainMenu(const InputManager& input)
 	}
 
 	// 下入力
-	if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_DOWN) ||
+	else if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_DOWN) ||
 		input.IsKeyTrigger(DIK_S))
 	{
+		sound.PlaySE(SE_SELECT);
+
 		switch (selectMenu_)
 		{
 		case SELECT_START:
@@ -61,20 +67,22 @@ void Title::UpdateMainMenu(const InputManager& input)
 		}
 	}
 
-
-
 	// 決定入力
 	if (input.IsButtonTrigger(XINPUT_GAMEPAD_A) ||
 		input.IsKeyTrigger(DIK_SPACE))
 	{
+		sound.PlaySE(SE_DECISION);
+
 		switch (selectMenu_)
 		{
 		case SELECT_START:
 			state_ = MODE_SELECT;
 			break;
+
 		case SELECT_TUTORIAL:
 			isTutorial_ = true;
 			break;
+
 		case SELECT_EXIT:
 			isExit_ = true;
 			break;
@@ -82,54 +90,76 @@ void Title::UpdateMainMenu(const InputManager& input)
 	}
 }
 
-void Title::UpdateModeSelect(const InputManager& input)
-{
-	// 上の「初心者」を選ぶ。
-	if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_UP) ||
-		input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_LEFT) ||
-		input.IsKeyTrigger(DIK_UP) || input.IsKeyTrigger(DIK_W) ||
-		input.IsKeyTrigger(DIK_A))
-	{
-		selectedMode_ = QTE_BEGINNER;
-	}
-
-	// 下の「上級者」を選ぶ。
-	else if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_DOWN) ||
-		input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT) ||
-		input.IsKeyTrigger(DIK_DOWN) || input.IsKeyTrigger(DIK_S) ||
-		input.IsKeyTrigger(DIK_D))
-	{
-		selectedMode_ = QTE_ADVANCED;
-	}
-	// 決定入力
-	else if (input.IsButtonTrigger(XINPUT_GAMEPAD_A) ||
-	   input.IsKeyTrigger(DIK_SPACE))
-	{
-		isStart_ = true;
-	}
-	// 戻る入力
-	else if (input.IsButtonTrigger(XINPUT_GAMEPAD_B) ||
-	   input.IsKeyTrigger(DIK_ESCAPE))
-	{
-		state_ = MAIN_MENU;
-	}
-}
-
-void Title::Update(const InputManager& input)
+void Title::Update(
+	const InputManager& input,
+	SoundManager& sound)
 {
 	switch (state_)
 	{
 	case MAIN_MENU:
-		UpdateMainMenu(input);
+		UpdateMainMenu(input, sound);
 		break;
 
 	case MODE_SELECT:
-		UpdateModeSelect(input);
+		UpdateModeSelect(input, sound);
 		break;
 	}
 }
 
-void Title::DrawMainMenu()const
+
+
+
+
+void Title::UpdateModeSelect(
+	const InputManager& input,
+	SoundManager& sound)
+{
+	// 初心者を選択
+	if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_UP) ||
+		input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_LEFT) ||
+		input.IsKeyTrigger(DIK_UP) ||
+		input.IsKeyTrigger(DIK_W) ||
+		input.IsKeyTrigger(DIK_A))
+	{
+		if (selectedMode_ != QTE_BEGINNER)
+		{
+			selectedMode_ = QTE_BEGINNER;
+			sound.PlaySE(SE_SELECT);
+		}
+	}
+
+	// 上級者を選択
+	else if (input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_DOWN) ||
+		input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT) ||
+		input.IsKeyTrigger(DIK_DOWN) ||
+		input.IsKeyTrigger(DIK_S) ||
+		input.IsKeyTrigger(DIK_D))
+	{
+		if (selectedMode_ != QTE_ADVANCED)
+		{
+			selectedMode_ = QTE_ADVANCED;
+			sound.PlaySE(SE_SELECT);
+		}
+	}
+
+	// 決定入力
+	else if (input.IsButtonTrigger(XINPUT_GAMEPAD_A) ||
+		input.IsKeyTrigger(DIK_SPACE))
+	{
+		sound.PlaySE(SE_DECISION);
+		isStart_ = true;
+	}
+
+	// 戻る入力
+	else if (input.IsButtonTrigger(XINPUT_GAMEPAD_B) ||
+		input.IsKeyTrigger(DIK_ESCAPE))
+	{
+		sound.PlaySE(SE_CANCEL);
+		state_ = MAIN_MENU;
+	}
+}
+
+void Title::DrawMainMenu() const
 {
 	int cursorY = 363;
 
@@ -138,9 +168,11 @@ void Title::DrawMainMenu()const
 	case SELECT_START:
 		cursorY = 363;
 		break;
+
 	case SELECT_TUTORIAL:
 		cursorY = 435;
 		break;
+
 	case SELECT_EXIT:
 		cursorY = 511;
 		break;
@@ -155,10 +187,22 @@ void Title::DrawMainMenu()const
 
 void Title::DrawModeSelect() const
 {
-	const int cursorY = selectedMode_ == QTE_BEGINNER ? 232 : 600;
-	Novice::DrawBox(288, cursorY, 16, 16, 0.0f, WHITE, kFillModeSolid);
-	Novice::ScreenPrintf(400, 680, "SPACE / A: Select    ESC / B: Back");
+	const int cursorY =
+		selectedMode_ == QTE_BEGINNER ? 232 : 600;
+
+	Novice::DrawBox(
+		288, cursorY,
+		16, 16,
+		0.0f, WHITE, kFillModeSolid
+	);
+
+	Novice::ScreenPrintf(
+		400, 680,
+		"SPACE / A: Select    ESC / B: Back"
+	);
 }
+
+
 
 
 void Title::Draw() const

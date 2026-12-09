@@ -2,6 +2,7 @@
 
 #include "InputManager.h"
 #include "GameTimer.h"
+#include "SoundManager.h"
 
 // QTEの操作方式
 enum QTEMode
@@ -51,7 +52,10 @@ public:
     void Start(QTEMode mode);
 
     // QTE更新
-    void Update(const InputManager& input);
+    void Update(
+     const InputManager& input,
+     SoundManager& sound
+    );
 
     // QTE描画
     void Draw() const;
@@ -129,7 +133,7 @@ private:
     void SetupCommands();
 
     // 次のセットへ
-    void NextSet();
+    void NextSet(SoundManager& sound);
 
     // 矢印を描画
     void DrawCommandArrow(
