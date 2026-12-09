@@ -48,7 +48,6 @@ namespace GameSprites {
 	inline Sprite greenEntranceCleared{ "./Resources/Images/GreenClearAfter.png", 128, 128 };
 	inline Sprite gameOverRetry{ "./Resources/Images/GameOver_RETRY.png", 1280, 720 };
 	inline Sprite gameOverTitle{ "./Resources/Images/GameOver_Title.png", 1280, 720 };
-	inline Sprite pinkBoss{ "./Resources/Images/BossReD1.png",64,64,6 };
 	inline Sprite fire{ "./Resources/Images/fire.png", 64, 64, 3 };
 	inline Sprite flyMagma{ "./Resources/Images/flyMagma.png", 32, 32, 2 };
 	inline Sprite landingMagma{ "./Resources/Images/landingMagma.png", 32, 32, 2 };

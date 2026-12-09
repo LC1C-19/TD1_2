@@ -11,7 +11,7 @@
 namespace {
 	const int kHoverFrames = 120;
 	const int kWindFrames = 90;
-	const float kDashMargin = 30.0f;
+	const float kDashMargin = 96.0f;
 	const float kDashAfterBounce = 252.0f;
 	const int kWindBladeDelayFrames = 8;
 	const float kWindBladeSideSpacing = 30.0f;
@@ -199,7 +199,7 @@ void Green::Draw(const Camera& camera) {
 			GetWindPosition(kWindSpeed, angle)
 		);
 
-		GameSprites::windBullet.Draw(screen, { 36.0f, 36.0f });
+		GameSprites::windBullet.Draw(screen, { 64.0f, 64.0f });
 	}
 }
 
@@ -262,7 +262,7 @@ bool Green::TryHitBody(
 		return false;
 	}
 	if (!collision::IntersectsBoxEllipse(
-		attackCenter, attackHalfSize, GetPosition(), { 30.0f,30.0f })) {
+		attackCenter, attackHalfSize, GetPosition(), { GetRadius(), GetRadius() })) {
 		return false;
 	}
 	TakeDamage(damage);
@@ -472,7 +472,7 @@ bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
 
 			if (collision::IntersectsBoxEllipse(
 				playerPosition, playerHalfSize,
-				GetWindPosition(kWindSpeed, angle), { 18.0f,18.0f })) {
+				GetWindPosition(kWindSpeed, angle), { 32.0f, 32.0f })) {
 				return true;
 			}
 		}
@@ -486,7 +486,9 @@ bool Green::IsAttackHit(Vector2 playerPosition, Vector2 playerHalfSize)const {
 
 	case State::Dash:
 		return collision::IntersectsBoxEllipse(
-			playerPosition, playerHalfSize, GetPosition(), { 30.0f,30.0f }
+			playerPosition, playerHalfSize,
+			GetPosition(),
+			{ GetRadius(), GetRadius() }
 		);
 	case State::WindBlade:
 	case State::WaitForWindBlades:
