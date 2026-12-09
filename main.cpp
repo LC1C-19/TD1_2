@@ -575,6 +575,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				if (qte.IsPlaying()) {
 					qte.Update(input);
 					if (qte.IsSuccess() || qte.IsFailed()) {
+						green.TakeDamage(qte.GetDamage());
 						qte.Reset();
 					}
 				} else {
@@ -599,6 +600,19 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 						green.GetPosition(),
 						green.GetRadius()
 					);
+
+					// 押し戻し後の移動範囲制限
+					player.ClampToArea(
+						static_cast<float>(Map::GetBossWidth()),
+						static_cast<float>(Map::GetBossHeight())
+					);
+
+					// 攻撃位置の再計算
+					if (player.IsAttackActive())
+					{
+						player.UpdateAttackPosition();
+					}
+
 					// 攻撃前のブレイク状態を保存
 					const bool wasStunned = green.IsStunned();
 
@@ -615,20 +629,86 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 							size.y / 2.0f
 						};
 
-						if (green.TryHitBody(
+						// 植物への攻撃
+						if (green.TryBreakPlant(
 							player.GetAttackPosition(),
-							halfSize,
-							player.GetAttackDamage()))
+							halfSize))
+						{
+							player.SetAttackHit();
+						}
+						// ボス本体への攻撃
+						else if (!green.IsPlantActive() &&
+							green.TryHitBody(
+								player.GetAttackPosition(),
+								halfSize,
+								player.GetAttackDamage()))
 						{
 							player.SetAttackHit();
 						}
 					}
+					// プレイヤーのB攻撃
+					for (int i = 0; i < player.GetMaxBullets(); i++)
+					{
+						if (!player.IsBulletActive(i))
+						{
+							continue;
+						}
 
-					const bool greenHit = green.IsAttackHit(playerPosition, playerHalfSize);
-					if (greenHit) {
-						Novice::ScreenPrintf(500, 100, "Green Hit");
+						const Vector2 bulletPosition =
+							player.GetBulletPosition(i);
+
+						const float radius =
+							player.GetBulletRadius(i);
+
+						// 植物への攻撃
+						if (green.TryBreakPlant(
+							bulletPosition,
+							{ radius, radius }))
+						{
+							player.DeactivateBullet(i);
+						}
+						// ボス本体への攻撃
+						else if (green.IsBulletHit(
+							bulletPosition, radius))
+						{
+							if (!green.IsPlantActive())
+							{
+								green.TakeDamage(
+									player.GetBulletDamage(i)
+								);
+							}
+
+							player.DeactivateBullet(i);
+						}
 					}
-					if (!green.IsDefeated() && green.FinishDashGimmick(greenHit)) {
+
+
+
+					const bool greenHit =
+						green.IsAttackHit(playerPosition, playerHalfSize);
+
+					if (greenHit) {
+						player.TakeDamage(1);
+					}
+					// 共通弾の被弾判定
+					if (green.CheckBulletHit(player.GetPosition(), playerSize))
+					{
+						player.TakeDamage(1);
+					}
+
+					// ダッシュギミックの成功判定
+					const bool isDashSuccess =
+						green.FinishDashGimmick(greenHit);
+
+					// 植物ギミックの成功判定
+					const bool isPlantSuccess =
+						!wasStunned && green.IsStunned();
+
+					// QTE開始
+					if (!green.IsDefeated() &&
+						player.GetHp() > 0 &&
+						(isDashSuccess || isPlantSuccess))
+					{
 						qte.Start(selectedMode);
 					}
 				}
@@ -642,6 +722,7 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 				map.DebugBoss(camera);
 				green.Draw(camera);
 				player.Draw(camera);
+				green.DrawHpGauge(); // 追加
 				qte.Draw();
 
 				// デバッグ表示
@@ -667,7 +748,14 @@ int WINAPI WinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
 
 				Novice::ScreenPrintf(10, 10, "GREEN");
 
-				if (green.IsDefeated()) {
+				if (player.GetHp() <= 0)
+				{
+					qte.Reset();
+					retrySelected = true;
+					currentSceen = GAME_OVER;
+				}
+				else if (green.IsDefeated())
+				{
 					isGreenDefeated = true;
 					returnToPlay();
 				}

@@ -531,15 +531,23 @@ void Player::ResolveCircleCollision(
 	Vector2 center,
 	float radius)
 {
-	// プレイヤーの半分のサイズ
-	float halfWidth = size_.x / 2.0f;
-	float halfHeight = size_.y / 2.0f;
+	const float halfWidth = size_.x / 2.0f;
+	const float halfHeight = size_.y / 2.0f;
+
+	const float areaWidth =
+		static_cast<float>(Map::GetBossWidth());
+
+	const float areaHeight =
+		static_cast<float>(Map::GetBossHeight());
+
+	// 外周の壁タイルの厚さ
+	const float wallMargin = static_cast<float>(kTileSize);
 
 	// プレイヤーの矩形範囲
-	float left = position_.x - halfWidth;
-	float right = position_.x + halfWidth;
-	float top = position_.y - halfHeight;
-	float bottom = position_.y + halfHeight;
+	const float left = position_.x - halfWidth;
+	const float right = position_.x + halfWidth;
+	const float top = position_.y - halfHeight;
+	const float bottom = position_.y + halfHeight;
 
 	// 円の中心に最も近い座標
 	Vector2 closest = center;
@@ -562,7 +570,6 @@ void Player::ResolveCircleCollision(
 		closest.y = bottom;
 	}
 
-	// 円の中心から矩形へのベクトル
 	Vector2 difference = {
 		closest.x - center.x,
 		closest.y - center.y
@@ -578,44 +585,94 @@ void Player::ResolveCircleCollision(
 		return;
 	}
 
+	// 押し出し先の候補
+	Vector2 candidates[5] = {};
+
 	float distance = sqrtf(distanceSquared);
 
+	// 通常の押し出し方向
 	if (distance > 0.001f)
 	{
-		// 重なっている距離
-		float overlap = radius - distance;
+		float overlap = radius - distance + 0.1f;
 
-		// プレイヤーを押し戻す
-		position_.x += difference.x / distance * overlap;
-		position_.y += difference.y / distance * overlap;
+		candidates[0] = {
+			position_.x + difference.x / distance * overlap,
+			position_.y + difference.y / distance * overlap
+		};
 	}
 	else
 	{
-		// 円の中心が矩形の内部にある場合
-		float pushLeft = right - center.x + radius;
-		float pushRight = center.x - left + radius;
-		float pushUp = bottom - center.y + radius;
-		float pushDown = center.y - top + radius;
+		candidates[0] = position_;
+	}
 
-		// 最も移動距離が短い方向に押し戻す
-		if (pushLeft <= pushRight &&
-			pushLeft <= pushUp &&
-			pushLeft <= pushDown)
+	// 左方向
+	candidates[1] = {
+		center.x - radius - halfWidth - 0.1f,
+		position_.y
+	};
+
+	// 右方向
+	candidates[2] = {
+		center.x + radius + halfWidth + 0.1f,
+		position_.y
+	};
+
+	// 上方向
+	candidates[3] = {
+		position_.x,
+		center.y - radius - halfHeight - 0.1f
+	};
+
+	// 下方向
+	candidates[4] = {
+		position_.x,
+		center.y + radius + halfHeight + 0.1f
+	};
+
+	bool isFound = false;
+	float minDistanceSquared = 0.0f;
+	Vector2 bestPosition = position_;
+
+	// 移動可能な押し出し先を探す
+	for (int i = 0; i < 5; i++)
+	{
+		Vector2 candidate = candidates[i];
+
+		// 移動範囲外なら候補から除外
+		if (candidate.x - halfWidth < wallMargin ||
+			candidate.x + halfWidth > areaWidth - wallMargin ||
+			candidate.y - halfHeight < wallMargin ||
+			candidate.y + halfHeight > areaHeight - wallMargin)
 		{
-			position_.x -= pushLeft;
+			continue;
 		}
-		else if (pushRight <= pushUp &&
-				 pushRight <= pushDown)
+
+		// 重なったままの候補は使用しない
+		if (i == 0 && distance <= 0.001f)
 		{
-			position_.x += pushRight;
+			continue;
 		}
-		else if (pushUp <= pushDown)
+
+		// 現在位置から候補までの距離
+		float dx = candidate.x - position_.x;
+		float dy = candidate.y - position_.y;
+
+		float moveDistanceSquared =
+			dx * dx + dy * dy;
+
+		// 最も移動距離が短い候補を保存
+		if (!isFound ||
+			moveDistanceSquared < minDistanceSquared)
 		{
-			position_.y -= pushUp;
+			isFound = true;
+			minDistanceSquared = moveDistanceSquared;
+			bestPosition = candidate;
 		}
-		else
-		{
-			position_.y += pushDown;
-		}
+	}
+
+	// 移動可能な候補があれば押し出す
+	if (isFound)
+	{
+		position_ = bestPosition;
 	}
 }
