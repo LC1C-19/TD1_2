@@ -53,12 +53,16 @@ namespace GameSprites {
 	inline Sprite flyMagma{ "./Resources/Images/flyMagma.png", 32, 32, 2 };
 	inline Sprite landingMagma{ "./Resources/Images/landingMagma.png", 32, 32, 2 };
 	inline Sprite barrierObject{ "./Resources/Images/barrierObject.png", 48, 48 };
+	inline Sprite mandragora{ "./Resources/Images/Mandragora.png", 64, 64, 2 };
+	inline Sprite mandragoraRight{ "./Resources/Images/MandragoraRight.png", 64, 64, 2 };
+	inline Sprite mandragoraBehind{ "./Resources/Images/MandragoraBehind.png", 64, 64, 2 };
 	inline Sprite windBullet{ "./Resources/Images/WindBullet.png", 32, 32 };
 	inline Sprite windBlade{ "./Resources/Images/WindBlade.png", 32, 32 };
 	inline Sprite tornado{ "./Resources/Images/tornado.png", 64, 64, 2 };
 	inline Sprite enemyBullet{ "./Resources/Images/enemyBullett.png", 32, 32 };
 	inline Sprite playerBullet{ "./Resources/Images/hadoukent.png", 32, 32 };
 	inline Sprite practiceDummy{ "./Resources/Images/kakasi.png", 64, 64 };
+	inline Sprite tutorialCompletion{ "./Resources/Images/tutorialCompletion.png", 320, 180 };
 	inline Sprite qtePanel{ "./Resources/Images/Qte.png", 350, 175 };
 	inline Sprite commandArrow{ "./Resources/Images/commandArrow.png", 32, 32 };
 	inline Sprite buttonA{ "./Resources/Images/button_A.png", 32, 32 };
@@ -124,10 +128,12 @@ namespace GameSprites {
 	inline void Load() {
 		Sprite* sprites[] = {
 			&rock, &fire, &flyMagma, &landingMagma, &barrierObject,
+			&mandragora, &mandragoraRight, &mandragoraBehind,
 			&windBullet, &windBlade, &tornado, &enemyBullet, &playerBullet,
-			&practiceDummy, &qtePanel, &commandArrow, &buttonA, &buttonB, &buttonX, &buttonY,
-			&keyI, &keyJ, &keyK, &keyL,& playMap,& pinkEntrance,& pinkEntranceCleared,& blueEntrance,& blueEntranceCleared,
-			& greenEntrance,& greenEntranceCleared,& gameOverRetry,& gameOverTitle
+			&practiceDummy, &tutorialCompletion, &qtePanel, &commandArrow, &buttonA, &buttonB, &buttonX, &buttonY,
+			&keyI, &keyJ, &keyK, &keyL, &pinkBoss,
+			&playMap, &pinkEntrance, &pinkEntranceCleared, &blueEntrance, &blueEntranceCleared,
+			&greenEntrance, &greenEntranceCleared, &gameOverRetry, &gameOverTitle
 		};
 
 		for (Sprite* sprite : sprites) {

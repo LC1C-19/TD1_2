@@ -18,6 +18,8 @@ namespace {
 
 void Tutorial::Initialize(Player& player, QTESystem& qte) {
 	hasHitPracticeDummy_ = false;
+	isComplete_ = false;
+	returnToTitleSelected_ = true;
 	qte.Reset();
 	player.Initialize();
 	player.SetPosition(kPlayerStart);
@@ -25,18 +27,42 @@ void Tutorial::Initialize(Player& player, QTESystem& qte) {
 }
 
 bool Tutorial::Update(const InputManager& input, const Map& map, Player& player, QTESystem& qte) {
+	const bool confirmPressed =
+		input.IsKeyTrigger(DIK_SPACE) || input.IsButtonTrigger(XINPUT_GAMEPAD_A);
+
+	if (isComplete_) {
+		if (input.IsKeyTrigger(DIK_UP) || input.IsKeyTrigger(DIK_W) ||
+			input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_UP)) {
+			returnToTitleSelected_ = true;
+		} else if (input.IsKeyTrigger(DIK_DOWN) || input.IsKeyTrigger(DIK_S) ||
+			input.IsButtonTrigger(XINPUT_GAMEPAD_DPAD_DOWN)) {
+			returnToTitleSelected_ = false;
+		}
+
+		if (!confirmPressed) {
+			return false;
+		}
+		if (returnToTitleSelected_) {
+			return true;
+		}
+
+		Initialize(player, qte);
+		return false;
+	}
+
 	if (qte.IsPlaying()) {
 		qte.Update(input);
 		return false;
 	}
 
 	if (qte.IsSuccess() || qte.IsFailed()) {
-		if (!input.IsKeyTrigger(DIK_SPACE) && !input.IsButtonTrigger(XINPUT_GAMEPAD_A)) {
+		if (!confirmPressed) {
 			return false;
 		}
 
 		if (qte.GetMode() == QTE_ADVANCED) {
-			return true;
+			isComplete_ = true;
+			return false;
 		}
 
 		qte.Start(QTE_ADVANCED);
@@ -74,6 +100,17 @@ void Tutorial::Draw(const Player& player, const QTESystem& qte) const {
 	GameSprites::practiceDummy.Draw(camera_.WorldToScreen(kDummyPosition), kDummySize);
 	player.Draw(camera_);
 
+	if (isComplete_) {
+		GameSprites::tutorialCompletion.Draw(
+			{ kPracticeWidth * 0.5f, kPracticeHeight * 0.5f },
+			{ kPracticeWidth, kPracticeHeight }
+		);
+		const int cursorY = returnToTitleSelected_ ? 394 : 574;
+		Novice::DrawBox(370, cursorY, 16, 16, 0.0f, WHITE, kFillModeSolid);
+		Novice::ScreenPrintf(532, 660, "SPACE or A: Select");
+		return;
+	}
+
 	const bool hasResult = qte.IsSuccess() || qte.IsFailed();
 	if (!qte.IsPlaying() && !hasResult) {
 		Novice::ScreenPrintf(470, 70, "1 / 3  NORMAL ATTACK");
@@ -91,7 +128,7 @@ void Tutorial::Draw(const Player& player, const QTESystem& qte) const {
 
 		if (hasResult) {
 			const char* prompt = isBeginner ? "SPACE or A: Next - Advanced"
-			                                : "SPACE or A: Return to title";
+			                                : "SPACE or A: Finish practice";
 			Novice::ScreenPrintf(420, 625, "%s", prompt);
 		}
 	}
